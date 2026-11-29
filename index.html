@@ -440,6 +440,7 @@
   .insta-perfil img{width:64px;height:64px;border-radius:50%;border:2px solid var(--areia);padding:2px;object-fit:cover}
   .insta-perfil b{display:block;font-size:1rem;font-weight:500}
   .insta-perfil small{color:var(--cinza)}
+  .insta-seg{display:block;font-size:.82rem;color:var(--texto2);margin:.1rem 0 .15rem}.insta-seg b{display:inline;font-size:inherit;color:var(--areia);font-weight:600}
   .insta-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem}
   .insta-grade a{aspect-ratio:1;position:relative;overflow:hidden;background:var(--mini);display:block}
   .insta-grade img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
@@ -1265,6 +1266,8 @@ const INSTAGRAM = {
   // FEED AUTOMÁTICO: cole aqui o link "JSON feed" do behold.so (ex.: "https://feeds.behold.so/AbCd123").
   // Com ele, o site mostra sempre os posts mais recentes sozinho. Vazio = usa a lista fixa abaixo.
   feed: "",
+  // Seguidores: número conferido à mão (usado até o feed do Behold estar ligado; com o feed, atualiza sozinho todo dia).
+  seguidores: 3584,
   quantos: 4,                      // quantos posts mostrar
   posts: ["https://www.instagram.com/p/DgNuuueAsmP/", "https://www.instagram.com/reel/DgP0RMGxSYF/", "https://www.instagram.com/p/DgKfzisxjC_/", "https://www.instagram.com/reel/DgLW85Fge11/"]   // posts recentes do @demen.loja (troque pelos que quiser destacar)
 };
@@ -1540,7 +1543,7 @@ const INSTAGRAM = {
     <div class="wrap">
       <div class="insta-topo revelar">
         <div><div class="eyebrow">Instagram</div><h2>Novidades toda semana</h2>
-        <div class="insta-perfil"><img src="img/logo-ig.jpg" alt="@demen.loja"><div><b id="instaUser">@demen.loja</b><small>Lançamentos, looks e bastidores da loja</small></div></div></div>
+        <div class="insta-perfil"><img src="img/logo-ig.jpg" alt="@demen.loja"><div><b id="instaUser">@demen.loja</b><span class="insta-seg" id="instaSeg" hidden></span><small>Lançamentos, looks e bastidores da loja</small></div></div></div>
         <a class="btn js-insta" target="_blank" rel="noopener">Seguir no Instagram</a>
       </div>
       <div class="insta-grade" id="instaGrade"></div>
@@ -2688,9 +2691,16 @@ const INSTAGRAM = {
     if (window.instgrm) window.instgrm.Embeds.process();
     else if (!document.querySelector('script[src*="instagram.com/embed.js"]')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.instagram.com/embed.js'; document.body.appendChild(sc); }
   }
+  // Contador de seguidores: usa o número do feed (sempre atualizado) ou o número conferido à mão
+  function mostrarSeguidores(n) {
+    n = Number(n); if (!n) return;
+    const el = $('instaSeg'); el.hidden = false;
+    el.innerHTML = `<b>${n.toLocaleString('pt-BR')}</b> seguidores`;
+  }
+  mostrarSeguidores(INSTAGRAM.seguidores);
   if (INSTAGRAM.feed) {
     fetch(INSTAGRAM.feed, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(d => { const posts = Array.isArray(d) ? d : (d.posts || []); const links = posts.map(p => String(p.permalink || '').split('?')[0].replace(/\/?$/, '/')); if (!links.length) throw new Error('feed vazio'); mostrarPosts(links); })
+      .then(d => { if (d && d.followersCount) mostrarSeguidores(d.followersCount); const posts = Array.isArray(d) ? d : (d.posts || []); const links = posts.map(p => String(p.permalink || '').split('?')[0].replace(/\/?$/, '/')); if (!links.length) throw new Error('feed vazio'); mostrarPosts(links); })
       .catch(err => { console.warn('Feed do Instagram não carregou; usando os posts fixos.', err); mostrarPosts(INSTAGRAM.posts); });
   } else if (INSTAGRAM.posts && INSTAGRAM.posts.length) mostrarPosts(INSTAGRAM.posts);
   else if (false) {
