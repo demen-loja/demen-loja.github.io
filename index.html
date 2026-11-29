@@ -665,7 +665,11 @@
   .op-lista label.desligado{opacity:.4;pointer-events:none}
   .parcelas-sel{display:flex;gap:.5rem;align-items:center;font-size:.78rem;color:var(--cinza)}
   .parcelas-sel select{background:var(--preto);border:1px solid var(--linha);color:var(--branco);padding:.5rem;font-family:var(--sans);font-size:.85rem}
-  .sacola-rodape{max-height:62vh;overflow-y:auto}
+  /* sacola: rola inteira, como uma página (antes o rodapé tinha rolagem própria e travava no celular) */
+  #sacola{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #sacola .gaveta-topo{position:sticky;top:0;z-index:2;background:inherit}
+  #sacola .sacola-itens{flex:0 0 auto;overflow:visible}
+  #sacola .sacola-rodape{flex:0 0 auto;max-height:none;overflow:visible;padding-bottom:calc(1.4rem + env(safe-area-inset-bottom))}
   .pp-pagamento{display:flex;flex-wrap:wrap;gap:.35rem .9rem;font-size:.8rem;color:var(--cinza);margin:-.3rem 0 .2rem}
   .pp-pagamento span{display:inline-flex;align-items:center;gap:.35rem}
   .pp-pagamento svg{width:16px;height:16px;color:var(--areia)}
@@ -2247,7 +2251,7 @@ const INSTAGRAM = {
 
   /* ---------- Abrir / fechar painéis ---------- */
   const fundo = $('fundo'), pp = $('pp'), lb = $('lb'), sac = $('sacola');
-  [pp, lb, $('sacolaItens'), $('guia'), $('cupom')].forEach(el => el && el.setAttribute('data-lenis-prevent', ''));
+  [pp, lb, $('sacola'), $('sacolaItens'), $('sacolaRodape'), $('guia'), $('cupom')].forEach(el => el && el.setAttribute('data-lenis-prevent', ''));
   let abertos = [];
   const comFundo = el => el.classList.contains('modal') || el.classList.contains('gaveta');
   let rolagemSalva = 0;
@@ -2367,7 +2371,7 @@ const INSTAGRAM = {
     const retirada = base.filter(o => o.tipo === 'retirada'), local = base.filter(o => o.tipo === 'local'), manuais = base.filter(o => o.tipo === 'manual');
     // endereço pelo CEP (ViaCEP, grátis)
     try { const v = await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r => r.json());
-      if (v && !v.erro) { cepEndereco = [v.logradouro, v.bairro].filter(Boolean).join(', ') + ` — ${v.localidade}/${v.uf}`; cepLocal = [v.bairro, `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); $('cepInfo').textContent = '📍 ' + cepEndereco; if (!$('sacCidade').value) $('sacCidade').value = v.logradouro ? v.logradouro + ', ' : ''; }
+      if (v && !v.erro) { cepEndereco = [[v.logradouro, v.bairro].filter(Boolean).join(', '), `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); cepLocal = [v.bairro, `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); $('cepInfo').textContent = '📍 ' + cepEndereco; if (!$('sacCidade').value) $('sacCidade').value = v.logradouro ? v.logradouro + ', ' : ''; }
       else { $('cepInfo').textContent = 'CEP não encontrado. Confira os números.'; $('sacCepBtn').disabled = false; return; }
     } catch (e) { cepEndereco = ''; cepLocal = ''; }
     let cotacao = null;
