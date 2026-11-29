@@ -1,5 +1,5 @@
 {
- "geradoEm": "2026-11-29T17:30:37.196Z",
+ "geradoEm": "2026-11-29T17:45:44.087Z",
  "loja": {
   "site": "https://demen-loja.github.io/",
   "whatsapp": "5587991929953",
@@ -1222,6 +1222,33 @@
    "semEstoque": false,
    "fotosRel": [
     "fotos/chinelo-ogochi-preto-cinza-oficial.jpg"
+   ]
+  },
+  {
+   "id": "ogochi-tenis-og-concept-jogging-chumbo",
+   "nome": "Tênis OG Concept Jogging Chumbo",
+   "marca": "Ogochi",
+   "cat": "Calçados",
+   "sub": "",
+   "preco": "R$ 269,90",
+   "tam": [
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+    "44"
+   ],
+   "selo": "novo",
+   "desc": "Tênis Ogochi OG Concept Jogging na cor chumbo, com recortes em bege, logo Og no calcanhar e solado alto branco com sola caramelo. Confortável para o dia a dia.",
+   "foto": "https://demen-loja.github.io/fotos/tenis-ogochi-cinza-oficial-1.jpg",
+   "link": "https://demen-loja.github.io/produto/ogochi-tenis-og-concept-jogging-chumbo.html",
+   "esgotados": [],
+   "semEstoque": false,
+   "fotosRel": [
+    "fotos/tenis-ogochi-cinza-oficial-1.jpg",
+    "fotos/tenis-ogochi-cinza-oficial-3.jpg"
    ]
   }
  ]
