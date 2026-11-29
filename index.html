@@ -1093,10 +1093,12 @@ const LOJA = {
 
   // Planilha do Google com os produtos (Arquivo > Compartilhar > Publicar na Web > CSV).
   // Cole o link aqui e o site passa a ler os produtos da planilha. Vazio = usa a lista PRODUTOS abaixo.
-  planilha: "https://docs.google.com/spreadsheets/d/1VWFZIFpnznrHHtYhtUktJtUOXHq1HdnsDt3p0HhpBNw/gviz/tq?tqx=out:csv&headers=1&sheet=Produtos",
+  planilha: "", // desligada: os produtos agora vêm do painel /admin (banco da loja)
 
   // Contador de cliques (GoatCounter, grátis). Crie uma conta em goatcounter.com e coloque só o código, ex.: "demen".
   goatcounter: "",
+  // Link "Escrever avaliação" do Perfil da Empresa no Google (aparece depois da verificação). Vazio = botão escondido.
+  avaliarGoogle: "",
 
   // Fotos da loja por dentro (a 1ª fica grande). fotoEquipe aparece junto se preenchida.
   fotosLoja: ["fotos/loja-interior.webp", "fotos/loja-fachada-rua.webp", "fotos/loja-vitrine-jaqueta-verde.webp", "fotos/loja-vitrine-puffer.webp"],
@@ -1551,6 +1553,7 @@ const INSTAGRAM = {
       <div class="aval-grade" id="avalGrade"></div>
       <div class="aval-cta">
         <a class="btn" id="btnAvaliar" target="_blank" rel="noopener">Já comprou? Conte como foi</a>
+        <a class="btn" id="btnAvaliarGoogle" target="_blank" rel="noopener" hidden><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg>Avaliar a loja no Google</a>
       </div>
     </div>
   </section>
@@ -1893,6 +1896,7 @@ const INSTAGRAM = {
   document.querySelectorAll('.js-zap').forEach(a => a.href = zap(msgPadrao));
   document.querySelectorAll('.js-insta').forEach(a => a.href = LOJA.instagram);
   $('endereco').textContent = LOJA.endereco;
+  if (LOJA.avaliarGoogle && /^https:\/\/(g\.page|search\.google\.com|www\.google\.com|maps\.app\.goo\.gl)\//.test(LOJA.avaliarGoogle)) { const g = $('btnAvaliarGoogle'); g.href = LOJA.avaliarGoogle; g.hidden = false; }
   /* ---------- Como chegar: distância a partir da localização atual (nada é salvo) ---------- */
   (function comoChegar() {
     const LAT = -8.0764307, LNG = -37.2668626, btn = $('chegarBtn'), info = $('chegarInfo');
@@ -2239,13 +2243,24 @@ const INSTAGRAM = {
     sc.dataset.goatcounter = `https://${LOJA.goatcounter}.goatcounter.com/count`;
     document.head.appendChild(sc);
   }
+  // Contador anônimo da loja (vai para o painel /admin): só o tipo do evento e a peça, sem dados pessoais.
+  function contar(evento, rotulo) {
+    const c = window.SUPABASE_CONFIG; if (!c || !c.url || /^(localhost|127\.)/.test(location.hostname)) return;
+    try {
+      fetch(c.url + '/rest/v1/visitas', { method: 'POST', keepalive: true,
+        headers: { apikey: c.chave, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ evento: String(evento).slice(0, 40), rotulo: String(rotulo || '').slice(0, 120) }) }).catch(() => {});
+    } catch {}
+  }
   function rastrear(evento, rotulo) {
+    contar(evento, rotulo);
     try {
       if (window.goatcounter && window.goatcounter.count)
         window.goatcounter.count({ path: `${evento}/${slug(String(rotulo || ''))}`, title: `${evento}: ${rotulo || ''}`, event: true });
     } catch {}
   }
   window.rastrear = rastrear;
+  try { if (!sessionStorage.getItem('demen_visita')) { sessionStorage.setItem('demen_visita', '1'); const og = new URLSearchParams(location.search).get('origem'); contar('visita', og ? 'origem:' + og.replace(/[^a-z0-9-]/gi, '').slice(0, 30) : document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : 'direto'); } } catch {}
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href*="wa.me"]');
     if (a) rastrear('whatsapp', a.closest('[data-id]')?.dataset.id || a.id || a.textContent.trim().slice(0, 40));
@@ -2935,9 +2950,31 @@ const INSTAGRAM = {
     } catch (err) { console.warn('Planilha não carregou; usando a lista do site.', err); }
   }
 
+  /* ---------- 11. Produtos vindos do painel /admin (banco da loja) ---------- */
+  async function carregarBanco() {
+    const c = window.SUPABASE_CONFIG; if (!c || !c.url || LOJA.planilha) return;
+    try {
+      const r = await fetch(c.url + '/rest/v1/produtos?select=nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr&order=ordem.asc,criado_em.desc',
+        { headers: { apikey: c.chave }, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const lista = await r.json();
+      if (!Array.isArray(lista) || !lista.length) return;
+      const novos = lista.map(p => ({
+        nome: limpar(p.nome), marca: limpar(p.marca), cat: limpar(p.cat) || 'Outros', sub: limpar(p.sub), preco: limpar(p.preco),
+        tam: (p.tam || []).map(limpar).filter(Boolean), foto: caminhoFoto(limpar(p.foto)), foto2: caminhoFoto(limpar(p.foto2)),
+        fotos: (p.fotos || []).map(x => caminhoFoto(limpar(x))).filter(Boolean),
+        selo: p.selo === 'ultimas' ? 'ultimas' : p.selo === 'novo' ? 'novo' : '', desc: String(p.descr || '').replace(/[<>]/g, '').trim(),
+        esgotado: p.sem_estoque ? true : (p.esgotados || []).map(String)
+      })).filter(p => p.nome);
+      PRODUTOS.length = 0; PRODUTOS.push(...novos);
+      prepararProdutos(); montarFiltros(); atualizarChips(); render(); renderLooks(); renderNovidades(); renderPresentes(0);
+      const np = $('numPecas'); if (np) { const n = PRODUTOS.filter(p => p.foto).length; np.dataset.conta = n; if (np.dataset.feito || !window.gsap) np.textContent = n; }
+    } catch (err) { console.warn('Banco de produtos não respondeu; usando a lista do site.', err); }
+  }
+
   /* ---------- Início ---------- */
   atualizarSacola();
-  carregarPlanilha().then(() => {
+  (LOJA.planilha ? carregarPlanilha() : carregarBanco()).then(() => {
     const m = location.hash.match(/^#p\/(.+)$/);
     if (m && !pp.classList.contains('aberto')) mostrarProduto(decodeURIComponent(m[1]));
   });

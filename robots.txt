@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /teste/
 Disallow: /v2/
+Disallow: /admin.html
 
 Sitemap: https://demen-loja.github.io/sitemap.xml
