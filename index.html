@@ -1327,7 +1327,7 @@ const INSTAGRAM = {
     <div class="wrap numeros">
       <div><b data-conta="4">4</b><small>Marcas oficiais</small></div>
       <div><b data-conta="100" data-suf="%">100%</b><small>Peças originais</small></div>
-      <div><b data-conta="3400" data-suf="+">3.400+</b><small>Seguidores no Instagram</small></div>
+      <div><b data-conta="3584" id="numSeg">3.584</b><small>Seguidores no Instagram</small></div>
       <div><b data-conta="0" id="numPecas">—</b><small>Peças na vitrine</small></div>
     </div>
   </section>
@@ -2696,6 +2696,9 @@ const INSTAGRAM = {
     n = Number(n); if (!n) return;
     const el = $('instaSeg'); el.hidden = false;
     el.innerHTML = `<b>${n.toLocaleString('pt-BR')}</b> seguidores`;
+    // faixa de números: atualiza também
+    const ns = $('numSeg');
+    if (ns) { ns.dataset.conta = n; if (ns.dataset.feito || !window.gsap) ns.textContent = n.toLocaleString('pt-BR'); }
   }
   mostrarSeguidores(INSTAGRAM.seguidores);
   if (INSTAGRAM.feed) {
@@ -3175,7 +3178,7 @@ const INSTAGRAM = {
 
   // número de peças na vitrine
   const np = document.getElementById('numPecas');
-  if (np) { np.dataset.conta = PRODUTOS.length; np.textContent = PRODUTOS.length; }
+  if (np) { const n = PRODUTOS.filter(p => p.foto).length; np.dataset.conta = n; np.textContent = n; }
 
   /* ---- título palavra por palavra ---- */
   const h1 = document.querySelector('.hero h1');
@@ -3314,10 +3317,12 @@ const INSTAGRAM = {
     gsap.to('#hero3d', { yPercent: 22, scale: .82, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     // contadores
     document.querySelectorAll('[data-conta]').forEach(el => {
-      const fim = +el.dataset.conta, suf = el.dataset.suf || '', o = { v: 0 };
+      const suf = el.dataset.suf || '', o = { v: 0 };
       el.textContent = '0' + suf;
+      // lê o valor na hora de animar (o de seguidores chega depois, pelo feed do Instagram)
       ScrollTrigger.create({ trigger: el, start: 'top 92%', once: true, onEnter: () =>
-        gsap.to(o, { v: fim, duration: 2.2, ease: 'power2.out', onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('pt-BR') + suf }) });
+        gsap.to(o, { v: +el.dataset.conta, duration: 2.2, ease: 'power2.out', onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('pt-BR') + suf,
+          onComplete: () => { el.dataset.feito = '1'; el.textContent = (+el.dataset.conta).toLocaleString('pt-BR') + suf; } }) });
     });
     // marcas e catálogos
     gsap.fromTo('#marcasGrade', { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power4.out', scrollTrigger: { trigger: '#marcasGrade', start: 'top 88%' } });
