@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://cdn.jsdelivr.net; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Painel DE men</title>
+<link rel="preload" as="image" href="img/logo-branco.png">
 <link rel="icon" href="img/logo-ig.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -41,6 +42,10 @@
   header.topo{position:sticky;top:0;z-index:5;background:rgba(13,13,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
   header.topo .wrap{display:flex;align-items:center;gap:.8rem;height:62px}
   header.topo h1{font-size:1.5rem;flex:1}
+  header.topo h1{display:flex;align-items:center;gap:.7rem}
+  .logo-topo{height:44px;width:auto;display:block}
+  .logo-login{display:block;height:96px;width:auto;margin:0 auto 1rem}
+  .cartao h1{text-align:center}
   header.topo h1 small{font-family:var(--sans);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cinza);margin-left:.4rem}
   .abas{display:flex;gap:.4rem;margin:18px 0}
   .abas button{border:1px solid var(--linha);background:none;border-radius:999px;padding:.55rem 1.1rem;cursor:pointer;font-size:.85rem}
@@ -118,8 +123,9 @@
 <!-- Entrar -->
 <section id="telaLogin">
   <form class="cartao" id="formLogin" autocomplete="on">
-    <h1>Painel DE men</h1>
-    <p class="dica" style="margin:0 0 1.2rem">Área do dono da loja: produtos, preços, estoque e visitas.</p>
+    <img class="logo-login" src="img/logo-branco.png" alt="DE men">
+    <h1>Painel</h1>
+    <p class="dica" style="margin:0 0 1.2rem">Área restrita da loja: produtos, preços, estoque e visitas. Só entram os e-mails autorizados.</p>
     <label class="campo"><span>E-mail</span><input type="email" id="lgEmail" required autocomplete="username"></label>
     <label class="campo"><span>Senha</span><input type="password" id="lgSenha" required autocomplete="current-password" minlength="6"></label>
     <button class="btn cheio" style="width:100%" id="lgEntrar">Entrar</button>
@@ -135,7 +141,7 @@
   <div class="cartao" id="semAcesso" hidden>
     <h1>Sem acesso</h1>
     <p>A conta <b id="saEmail"></b> entrou, mas ainda não tem permissão para usar o painel.</p>
-    <p class="dica">Peça para liberar este e-mail como dono da loja.</p>
+    <p class="dica">Este painel é só para os e-mails autorizados da DE men. Se você é da loja, entre com o e-mail oficial.</p>
     <button class="btn" id="saSair" style="margin-top:1rem">Sair</button>
   </div>
 </section>
@@ -143,7 +149,7 @@
 <!-- Painel -->
 <div id="telaPainel" hidden>
   <header class="topo"><div class="wrap">
-    <h1>DE men <small>Painel</small></h1>
+    <h1><img class="logo-topo" src="img/logo-branco.png" alt="DE men"><small>Painel</small></h1>
     <a class="btn peq" href="./" target="_blank" rel="noopener">Ver site</a>
     <button class="btn peq" id="btnSair">Sair</button>
   </div></header>
