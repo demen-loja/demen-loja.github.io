@@ -1,5 +1,5 @@
 {
- "geradoEm": "2026-11-29T17:06:15.891Z",
+ "geradoEm": "2026-11-29T17:30:37.196Z",
  "loja": {
   "site": "https://demen-loja.github.io/",
   "whatsapp": "5587991929953",
@@ -922,6 +922,24 @@
    ]
   },
   {
+   "id": "reserva-garrafa-running",
+   "nome": "Garrafa Running",
+   "marca": "Reserva",
+   "cat": "Acessórios",
+   "sub": "",
+   "preco": "R$ 99,00",
+   "tam": [],
+   "selo": "novo",
+   "desc": "Garrafa flexível da linha Reserva Go, para corrida e treino: dobrável, leve, com bico de silicone e alça para levar na mão. Vazia, ocupa quase nada na mochila.",
+   "foto": "https://demen-loja.github.io/fotos/garrafa-running-reserva-oficial.jpg",
+   "link": "https://demen-loja.github.io/produto/reserva-garrafa-running.html",
+   "esgotados": [],
+   "semEstoque": false,
+   "fotosRel": [
+    "fotos/garrafa-running-reserva-oficial.jpg"
+   ]
+  },
+  {
    "id": "ogochi-chinelo-listrado-areia",
    "nome": "Chinelo Listrado Areia",
    "marca": "Ogochi",
@@ -1071,13 +1089,73 @@
     "Único"
    ],
    "selo": "novo",
-   "desc": "",
+   "desc": "Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás.",
    "foto": "https://demen-loja.github.io/fotos/bone-ogochi-cinza-oficial.jpg",
    "link": "https://demen-loja.github.io/produto/ogochi-bone-cinza.html",
    "esgotados": [],
    "semEstoque": false,
    "fotosRel": [
     "fotos/bone-ogochi-cinza-oficial.jpg"
+   ]
+  },
+  {
+   "id": "ogochi-bone-preto",
+   "nome": "Boné Preto",
+   "marca": "Ogochi",
+   "cat": "Acessórios",
+   "sub": "",
+   "preco": "R$ 59,90",
+   "tam": [
+    "Único"
+   ],
+   "selo": "novo",
+   "desc": "Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás.",
+   "foto": "https://demen-loja.github.io/fotos/bone-ogochi-preto-oficial.jpg",
+   "link": "https://demen-loja.github.io/produto/ogochi-bone-preto.html",
+   "esgotados": [],
+   "semEstoque": false,
+   "fotosRel": [
+    "fotos/bone-ogochi-preto-oficial.jpg"
+   ]
+  },
+  {
+   "id": "ogochi-bone-caqui",
+   "nome": "Boné Caqui",
+   "marca": "Ogochi",
+   "cat": "Acessórios",
+   "sub": "",
+   "preco": "R$ 59,90",
+   "tam": [
+    "Único"
+   ],
+   "selo": "novo",
+   "desc": "Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás.",
+   "foto": "https://demen-loja.github.io/fotos/bone-ogochi-caqui-oficial.jpg",
+   "link": "https://demen-loja.github.io/produto/ogochi-bone-caqui.html",
+   "esgotados": [],
+   "semEstoque": false,
+   "fotosRel": [
+    "fotos/bone-ogochi-caqui-oficial.jpg"
+   ]
+  },
+  {
+   "id": "ogochi-bone-off-white",
+   "nome": "Boné Off-white",
+   "marca": "Ogochi",
+   "cat": "Acessórios",
+   "sub": "",
+   "preco": "R$ 59,90",
+   "tam": [
+    "Único"
+   ],
+   "selo": "novo",
+   "desc": "Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás.",
+   "foto": "https://demen-loja.github.io/fotos/bone-ogochi-offwhite-oficial.jpg",
+   "link": "https://demen-loja.github.io/produto/ogochi-bone-off-white.html",
+   "esgotados": [],
+   "semEstoque": false,
+   "fotosRel": [
+    "fotos/bone-ogochi-offwhite-oficial.jpg"
    ]
   },
   {
