@@ -1045,6 +1045,15 @@
   .pp-cores button:hover{opacity:1}
   .pp-cores button.atual{border-color:var(--areia);opacity:1;cursor:default}
   .pp-cores img{width:100%;height:100%;object-fit:cover}
+
+  /* ===== Como chegar (localização atual) e rastrear pedido ===== */
+  .chegar-acoes,.rastreio-form{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.45rem}
+  .chegar-acoes button,.chegar-acoes a,.rastreio-form button{border:1px solid var(--areia);background:none;color:inherit;font:inherit;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;padding:.6rem .9rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+  .chegar-acoes button:hover,.chegar-acoes a:hover,.rastreio-form button:hover{background:var(--areia);color:#111}
+  .chegar-info{display:block;margin-top:.5rem;font-size:.85rem;color:var(--cinza);min-height:1.2em}
+  .chegar-info b{color:var(--branco);font-weight:500}
+  .rastreio-form input{flex:1;min-width:160px;background:transparent;border:1px solid var(--linha);color:inherit;font:inherit;font-size:.9rem;padding:.6rem .8rem;text-transform:uppercase;letter-spacing:.06em}
+  .rastreio-form input:focus{outline:none;border-color:var(--areia)}
 </style>
 </head>
 <body>
@@ -1617,6 +1626,21 @@ const INSTAGRAM = {
         <div><small>Horário</small><span id="horario"></span></div>
         <div><small>WhatsApp</small><a id="telefone" class="js-zap" target="_blank" rel="noopener"></a></div>
         <div><small>Mapa</small><a href="https://www.google.com/maps/search/?api=1&query=-8.0764307%2C-37.2668626" target="_blank" rel="noopener" style="border-bottom:1px solid var(--areia)">Abrir no Google Maps</a></div>
+        <div id="chegar"><small>Como chegar</small>
+          <div class="chegar-acoes">
+            <button type="button" id="chegarBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>Usar minha localização</button>
+            <a id="chegarMaps" href="https://www.google.com/maps/dir/?api=1&destination=-8.0764307,-37.2668626" target="_blank" rel="noopener">Rota no Maps</a>
+            <a id="chegarWaze" href="https://waze.com/ul?ll=-8.0764307,-37.2668626&navigate=yes" target="_blank" rel="noopener">Waze</a>
+          </div>
+          <span class="chegar-info" id="chegarInfo" aria-live="polite"></span>
+        </div>
+        <div id="rastreio"><small>Rastrear pedido</small>
+          <form class="rastreio-form" id="rastreioForm" novalidate>
+            <input id="rastreioCod" type="text" inputmode="text" autocomplete="off" maxlength="30" placeholder="Código, ex.: AB123456789BR" aria-label="Código de rastreio do pedido">
+            <button type="submit">Rastrear</button>
+          </form>
+          <span class="chegar-info" id="rastreioInfo" aria-live="polite">O código chega no seu WhatsApp quando o pedido é enviado.</span>
+        </div>
         <div id="emailLinha" hidden><small>E-mail (SAC)</small><a id="emailLoja"></a></div>
         <div><small>Envios</small>Para todo o Brasil. Peça pelo WhatsApp.</div>
         <div><a class="btn cheio js-zap" target="_blank" rel="noopener">Chamar no WhatsApp</a></div>
@@ -1862,6 +1886,42 @@ const INSTAGRAM = {
   document.querySelectorAll('.js-zap').forEach(a => a.href = zap(msgPadrao));
   document.querySelectorAll('.js-insta').forEach(a => a.href = LOJA.instagram);
   $('endereco').textContent = LOJA.endereco;
+  /* ---------- Como chegar: distância a partir da localização atual (nada é salvo) ---------- */
+  (function comoChegar() {
+    const LAT = -8.0764307, LNG = -37.2668626, btn = $('chegarBtn'), info = $('chegarInfo');
+    if (!btn) return;
+    if (!('geolocation' in navigator)) { btn.hidden = true; return; }
+    const km = (a, b, c, d) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(c - a), dg = r(d - b);
+      const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+    btn.addEventListener('click', () => {
+      info.textContent = 'Procurando sua localização…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude: la, longitude: lo } = pos.coords;
+        const d = km(la, lo, LAT, LNG) * 1.3; // estrada é ~30% mais longa que a linha reta
+        let txt;
+        if (d < 0.4) txt = 'Você já está <b>pertinho da loja</b>, a poucos passos!';
+        else if (d < 2) txt = `Você está a <b>${(Math.round(d * 1000 / 50) * 50).toLocaleString("pt-BR")} m</b> da loja, uns <b>${Math.max(2, Math.round(d / 4.5 * 60))} min a pé</b>.`;
+        else { const min = Math.round(d / (d < 15 ? 30 : 70) * 60); txt = `Você está a <b>${d.toLocaleString('pt-BR', { maximumFractionDigits: d < 10 ? 1 : 0 })} km</b> da loja, cerca de <b>${min < 60 ? min + ' min' : Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0')}</b> de carro.`; }
+        info.innerHTML = txt + ' Toque em <b>Rota no Maps</b> ou <b>Waze</b> para ir.';
+        $('chegarMaps').href = `https://www.google.com/maps/dir/?api=1&origin=${la.toFixed(5)},${lo.toFixed(5)}&destination=${LAT},${LNG}&travelmode=${d < 2 ? 'walking' : 'driving'}`;
+        if (window.rastrear) rastrear('como-chegar', d < 15 ? 'sertania' : 'fora');
+      }, err => {
+        info.textContent = err.code === 1 ? 'Sem permissão para ver sua localização. Use Rota no Maps ou Waze, que eles encontram você.' : 'Não deu para achar sua localização agora. Use Rota no Maps ou Waze.';
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
+  })();
+  /* ---------- Rastrear pedido (Correios e transportadoras) ---------- */
+  (function rastreio() {
+    const f = $('rastreioForm'); if (!f) return;
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const cod = $('rastreioCod').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), info = $('rastreioInfo');
+      if (cod.length < 8) { info.textContent = 'Confira o código: no Correios ele tem 13 caracteres, como AB123456789BR.'; $('rastreioCod').focus(); return; }
+      info.textContent = /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(cod) ? 'Abrindo o rastreio dos Correios…' : 'Abrindo o rastreio…';
+      window.open('https://www.melhorrastreio.com.br/rastreio/' + encodeURIComponent(cod), '_blank', 'noopener');
+      if (window.rastrear) rastrear('rastreio', cod.slice(0, 2));
+    });
+  })();
   $('horario').textContent = LOJA.horario;
   { const n = LOJA.whatsapp.replace(/\D/g, '').replace(/^55/, '');
     if (/^\d{2}90{6,}$/.test(n)) $('telefone').parentElement.hidden = true; // número de exemplo: não mostra
@@ -2012,6 +2072,8 @@ const INSTAGRAM = {
     { chaves:["catalogo","catalogos","colecao","novidade","lancamento"], r:() => [`Temos catálogo de ${CATALOGOS.map(c => c.titulo).join(', ')}. Peça a coleção atualizada no WhatsApp ou veja as marcas aqui embaixo.`, ["Ver marcas","Falar com atendente"], () => $('marcas').scrollIntoView()] },
     { chaves:["horario","hora","abre","fecha","funciona","aberto"], r:() => [`🕘 ${LOJA.horario}\n📍 ${LOJA.endereco}`, ["Envio e frete","Falar com atendente"]] },
     { chaves:["endereco","onde","localizacao","fica","loja fisica","mapa"], r:() => [`📍 ${LOJA.endereco}\n🕘 ${LOJA.horario}\n<a href="https://www.google.com/maps/search/?api=1&query=-8.0764307%2C-37.2668626" target="_blank" rel="noopener">Abrir no Google Maps</a>`, ["Envio e frete","Outra dúvida"]] },
+    { chaves:["rastrear","rastreio","rastreamento","meu pedido","encomenda","cade"], r:() => [`📦 Para acompanhar seu pedido, use o campo <b>Rastrear pedido</b> no fim da página (em "Venha conhecer a loja") com o código que mandamos no WhatsApp.\n<a href="#rastreio">Ir para o rastreio</a>\n${linkZap('Olá! Quero saber do meu pedido.', 'Perguntar no WhatsApp')}`, ["Envio e frete","Outra dúvida"]] },
+    { chaves:["chegar","rota","caminho","distancia","longe","perto"], r:() => [`📍 ${LOJA.endereco}\nNo fim da página, toque em <b>Usar minha localização</b> para ver a distância até a loja, ou abra a rota direto.\n<a href="#chegar">Ver como chegar</a>`, ["Horário","Outra dúvida"]] },
     { chaves:["envio","frete","entrega","correio","enviam","manda","chega","prazo"], r:() => [`📦 ${LOJA.envio}\n${linkZap('Olá! Quero calcular o frete. Meu CEP é: ', 'Calcular frete no WhatsApp')}`, ["Pagamento","Outra dúvida"]] },
     { chaves:["pagamento","pagar","pix","cartao","parcela","parcelado","credito","debito","boleto"], r:() => [`💳 Aceitamos: ${LOJA.pagamento}.`, ["Envio e frete","Falar com atendente"]] },
     { chaves:["troca","trocar","devolu","devolver"], r:() => [`🔄 ${LOJA.trocas}`, ["Tamanhos","Outra dúvida"]] },
