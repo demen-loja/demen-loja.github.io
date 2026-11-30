@@ -28,6 +28,7 @@
   .btn:disabled{opacity:.5;cursor:default}
   label.campo{display:block;margin:0 0 .9rem}
   label.campo>span{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cinza);margin-bottom:.35rem}
+  input,select,textarea{font-size:16px}
   input[type=text],input[type=email],input[type=password],input[type=search],select,textarea{width:100%;background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:.75rem .85rem;outline:none}
   input:focus,select:focus,textarea:focus{border-color:var(--areia)}
   textarea{min-height:110px;resize:vertical}
@@ -258,8 +259,10 @@
 <script type="module">
 const URL_SB = "https://ycoazbopchjxbmgxnqey.supabase.co";
 const CHAVE = "sb_publishable_omkx2to9vt-wEAtpVAC_Eg_hToTt9JE";
-const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-const sb = createClient(URL_SB, CHAVE);
+if (top !== self) { document.documentElement.style.display = 'none'; top.location = self.location; } // não deixa abrir o painel dentro de outro site
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
+// sessão própria do painel (separada do login de clientes da loja) e só nesta aba
+const sb = createClient(URL_SB, CHAVE, { auth: { storageKey: 'demen-painel', storage: sessionStorage, persistSession: true, detectSessionInUrl: true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const slug = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -290,37 +293,48 @@ $('lgCriar').addEventListener('click', async e => {
 $('formNovaSenha').addEventListener('submit', async e => {
   e.preventDefault();
   const { error } = await sb.auth.updateUser({ password: $('nsSenha').value });
-  if (error) return msg($('nsMsg'), 'Não deu para salvar: ' + error.message, 'erro');
-  msg($('nsMsg'), 'Senha salva.', 'ok'); history.replaceState(null, '', location.pathname); setTimeout(iniciar, 600);
+  if (error) return msg($('nsMsg'), /aal2|insufficient/i.test(error.message) ? 'Para trocar a senha, confirme antes o código do app autenticador.' : 'Não deu para salvar: ' + error.message, 'erro');
+  recuperando = false; msg($('nsMsg'), 'Senha salva.', 'ok'); history.replaceState(null, '', location.pathname); setTimeout(iniciar, 600);
 });
-const sair = async () => { await sb.auth.signOut(); location.reload(); };
+const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 $('btnSair').addEventListener('click', sair); $('saSair').addEventListener('click', sair);
 
+// Etapas: login → (código do app | cadastro do app) → painel. Eventos repetidos do Supabase (ex.: voltar para a aba) não reiniciam nada.
 let recuperando = /type=recovery/.test(location.hash);
-sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { recuperando = true; mostrarNovaSenha(); } });
-function mostrarNovaSenha() { $('formLogin').hidden = true; $('semAcesso').hidden = true; $('formNovaSenha').hidden = false; $('telaLogin').hidden = false; $('telaPainel').hidden = true; }
+let etapa = 'inicio', iniciando = false, deNovo = false;
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === 'PASSWORD_RECOVERY') { recuperando = true; setTimeout(iniciar, 0); }
+  else if (ev === 'SIGNED_IN' && (etapa === 'inicio' || etapa === 'login')) setTimeout(iniciar, 0);
+});
+const esconder = () => ['formLogin', 'formNovaSenha', 'semAcesso', 'form2faNovo', 'form2fa'].forEach(id => $(id).hidden = true);
+function telaEntrada() { $('telaLogin').hidden = false; $('telaPainel').hidden = true; }
+function mostrarNovaSenha() { esconder(); telaEntrada(); $('formNovaSenha').hidden = false; etapa = 'novasenha'; }
+function semAcesso(email) { esconder(); telaEntrada(); $('semAcesso').hidden = false; $('saEmail').textContent = email; etapa = 'semacesso'; }
 
 async function iniciar() {
+  if (iniciando) { deNovo = true; return; }
+  iniciando = true;
+  try { await passo(); } finally { iniciando = false; if (deNovo) { deNovo = false; iniciar(); } }
+}
+async function passo() {
   const { data: { session } } = await sb.auth.getSession();
-  if (recuperando && session) return mostrarNovaSenha();
-  if (!session) { $('telaLogin').hidden = false; $('formLogin').hidden = false; $('formNovaSenha').hidden = true; return; }
-  const esconder = () => ['formLogin', 'formNovaSenha', 'semAcesso', 'form2faNovo', 'form2fa'].forEach(id => $(id).hidden = true);
-  const { data: autorizado } = await sb.rpc('email_autorizado');
-  if (!autorizado) { esconder(); $('semAcesso').hidden = false; $('saEmail').textContent = session.user.email; return; }
+  if (!session) { esconder(); telaEntrada(); $('formLogin').hidden = false; etapa = 'login'; return; }
+  const { data: autorizado, error: erroRpc } = await sb.rpc('email_autorizado');
+  if (erroRpc) { esconder(); telaEntrada(); $('formLogin').hidden = false; etapa = 'login'; return msg($('lgMsg'), 'Sem conexão com o servidor. Confira a internet e tente de novo.', 'erro'); }
+  if (!autorizado) return semAcesso(session.user.email);
   // 2º fator obrigatório (código do app autenticador)
   const { data: nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (nivel?.currentLevel !== 'aal2') {
-    esconder(); $('telaLogin').hidden = false;
-    if (nivel?.nextLevel === 'aal2') { $('form2fa').hidden = false; setTimeout(() => $('tfCodigo').focus(), 50); }
-    else await cadastrar2fa();
+    telaEntrada();
+    if (nivel?.nextLevel === 'aal2') { if (etapa !== 'codigo') { esconder(); $('form2fa').hidden = false; etapa = 'codigo'; setTimeout(() => $('tfCodigo').focus(), 50); } }
+    else if (etapa !== 'cadastro2fa') { esconder(); etapa = 'cadastro2fa'; await cadastrar2fa(); }
     return;
   }
+  if (recuperando) return mostrarNovaSenha(); // troca de senha só depois do código do app
   const { data: admin } = await sb.rpc('eh_admin');
-  if (!admin) { esconder(); $('semAcesso').hidden = false; $('saEmail').textContent = session.user.email; return; }
-  $('telaLogin').hidden = true; $('telaPainel').hidden = false;
-  carregar();
+  if (!admin) return semAcesso(session.user.email);
+  if (etapa !== 'painel') { etapa = 'painel'; esconder(); $('telaLogin').hidden = true; $('telaPainel').hidden = false; carregar(); }
 }
-sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !recuperando) iniciar(); });
 iniciar();
 
 /* ---------------- Dois fatores (app autenticador) ---------------- */
@@ -496,15 +510,16 @@ $('formPeca').addEventListener('submit', async e => {
   if (!marca) return aviso('Escreva a marca.');
   if (!cat) return aviso('Escreva a categoria (ex.: Camisas, Calças, Acessórios).');
   const preco = precoTexto($('edPreco').value); if (preco === null) return aviso('Confira o preço (ex.: 199,90).');
-  const id = slug(marca + ' ' + nome);
-  if (PRODS.some(p => p.id === id && p !== atual)) return aviso('Já existe uma peça com esse nome e marca. Mude o nome (ex.: acrescente a cor).');
+  // o código da peça (id) é criado uma vez só: renomear não quebra sacolas, links nem estatísticas
+  const id = atual ? atual.id : slug(marca + ' ' + nome).slice(0, 140).replace(/-+$/, '');
+  if (!atual && PRODS.some(p => p.id === id)) return aviso('Já existe uma peça com esse nome e marca. Mude o nome (ex.: acrescente a cor).');
   const tam = lerTams();
   const reg = { id, nome, marca, cat, sub: $('edSub').value.trim(), preco, tam,
     esgotados: $('edSemEstoque').checked ? [] : [...esgEd].filter(x => tam.includes(x)), sem_estoque: $('edSemEstoque').checked,
     foto: fotosEd[0] || '', foto2: fotosEd[1] || '', fotos: fotosEd.slice(2), selo: seloEd, descr: $('edDesc').value.trim(), oculto: !$('edVisivel').checked };
   $('edSalvar').disabled = true; $('edSalvar').textContent = 'Salvando…';
   let error;
-  if (atual) ({ error } = await sb.from('produtos').update(reg).eq('id', atual.id));
+  if (atual) { delete reg.id; ({ error } = await sb.from('produtos').update(reg).eq('id', atual.id)); }
   else { reg.ordem = Math.min(0, ...PRODS.map(p => p.ordem)) - 10; ({ error } = await sb.from('produtos').insert(reg)); }
   $('edSalvar').disabled = false; $('edSalvar').textContent = 'Salvar';
   if (error) return aviso('Não deu para salvar: ' + error.message);
