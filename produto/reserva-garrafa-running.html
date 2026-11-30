@@ -110,5 +110,13 @@ footer{border-top:1px solid var(--linha);padding:2rem 0;font-size:.82rem;color:v
   minis.forEach((b, k) => b.addEventListener('click', () => tr.scrollTo({ left: k * tr.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
 })();
 </script>
+<script>/* preço e disponibilidade atuais, direto do painel da loja */
+(function(){var id=location.pathname.split('/').pop().replace(/\.html$/,'');if(!/^[a-z0-9-]+$/.test(id))return;
+fetch('https://ycoazbopchjxbmgxnqey.supabase.co/rest/v1/produtos?select=preco,sem_estoque&id=eq.'+id,{headers:{apikey:'sb_publishable_omkx2to9vt-wEAtpVAC_Eg_hToTt9JE'}})
+.then(function(r){return r.ok?r.json():null}).then(function(l){if(!Array.isArray(l))return;var p=l[0];
+var els=document.querySelectorAll('.produto .preco, .barra-fixa b');
+if(!p){els.forEach(function(e){e.textContent='Indisponível no momento';});return;}
+var t=p.sem_estoque?'Esgotado':(p.preco||'Consulte');els.forEach(function(e){e.textContent=t;});}).catch(function(){});})();
+</script>
 </body>
 </html>
