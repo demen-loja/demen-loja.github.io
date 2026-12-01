@@ -6,7 +6,7 @@ const lojaIni = s.indexOf('const LOJA = {'), lojaFim = s.indexOf('const MARCAS =
 const codigo = s.slice(lojaIni, lojaFim) + '\n' + bloco('const PRODUTOS = [', '\n];') + '\n({ LOJA, PRODUTOS })';
 const { LOJA, PRODUTOS } = eval(codigo);
 const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const site = 'https://demen-loja.github.io/';
+const site = 'https://demen.com.br/';
 const out = {
   geradoEm: new Date().toISOString(),
   loja: { nome: 'DE men', site, whatsapp: LOJA.whatsapp, fotoCapa: LOJA.fotoCapa, endereco: LOJA.endereco, horario: LOJA.horario, expediente: LOJA.expediente || null, pagamento: LOJA.pagamento, pagamentos: LOJA.pagamentos,
