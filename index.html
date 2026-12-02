@@ -2910,7 +2910,7 @@ const INSTAGRAM = {
   }
   // depois de calcular o CEP, a lista de fretes é redesenhada: reaplica o modo escolhido
   const pintarOriginal = pintarFretes;
-  pintarFretes = function (sel) { pintarOriginal(sel); if (ckModo === 'casa') { const r = document.querySelector('input[name="frete"]:checked'); const o = r && freteOps.find(x => x.id === r.value); if (!o || o.tipo === 'retirada') { r && (r.checked = false); const pri = [...document.querySelectorAll('input[name="frete"]')].find(x => { const f = freteOps.find(y => y.id === x.value); return f && f.tipo !== 'retirada'; }); if (pri) pri.checked = true; } } ckFretesVisiveis(); };
+  pintarFretes = function (sel) { pintarOriginal(sel); if (ckModo === 'casa') { const r = document.querySelector('input[name="frete"]:checked'); const o = r && freteOps.find(x => x.id === r.value); if (!o || o.tipo === 'retirada') { r && (r.checked = false); const ls = [...document.querySelectorAll('input[name="frete"]')], fo = x => freteOps.find(y => y.id === x.value) || {}; const pri = ls.find(x => fo(x).tipo && fo(x).tipo !== 'retirada' && fo(x).valor != null) || ls.find(x => fo(x).tipo && fo(x).tipo !== 'retirada'); if (pri) pri.checked = true; } } ckFretesVisiveis(); };
   ck.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => ckSetModo(b.dataset.modo)));
 
   function ckValida(n) {
