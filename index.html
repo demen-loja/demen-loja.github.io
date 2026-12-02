@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://gc.zgo.at https://www.instagram.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://docs.google.com https://*.googleusercontent.com https://cdn.jsdelivr.net https://*.goatcounter.com https://feeds.behold.so; frame-src https://maps.google.com https://www.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://gc.zgo.at https://www.instagram.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://brasilapi.com.br https://opencep.com https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://docs.google.com https://*.googleusercontent.com https://cdn.jsdelivr.net https://*.goatcounter.com https://feeds.behold.so; frame-src https://maps.google.com https://www.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0d0d0d">
 <script>
@@ -1981,6 +1981,7 @@ const INSTAGRAM = {
                   <label class="ck-campo"><span>Complemento <i>opcional</i></span><input id="ckComp" type="text" maxlength="60" autocomplete="address-line2" placeholder="Apto, casa, referência"></label>
                 </div>
                 <label class="ck-campo"><span>Bairro</span><input id="ckBairro" type="text" maxlength="60" autocomplete="address-level3"></label>
+                <label class="ck-campo" id="ckCidadeCampo" hidden><span>Cidade / estado</span><input id="ckCidadeIn" type="text" maxlength="60" autocomplete="address-level2" placeholder="Ex.: Recife/PE"></label>
                 <p class="ck-cidade" id="ckCidade"></p>
               </div>
               <div class="ck-subtit" id="ckFreteTit" hidden>Escolha o frete</div>
@@ -2760,10 +2761,10 @@ const INSTAGRAM = {
     const base = opsPadrao();
     const retirada = base.filter(o => o.tipo === 'retirada'), local = base.filter(o => o.tipo === 'local'), manuais = base.filter(o => o.tipo === 'manual');
     // endereço pelo CEP (ViaCEP, grátis)
-    try { const v = await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r => r.json());
-      if (v && !v.erro) { cepEndereco = [[v.logradouro, v.bairro].filter(Boolean).join(', '), `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); cepLocal = [v.bairro, `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); $('cepInfo').textContent = ''; if (typeof ckCepAchado === 'function') ckCepAchado(v); }
-      else { $('cepInfo').textContent = 'CEP não encontrado. Confira os números.'; $('sacCepBtn').disabled = false; return; }
-    } catch (e) { cepEndereco = ''; cepLocal = ''; }
+    { const v = await buscarCep(cep);
+      if (v) { cepEndereco = [[v.logradouro, v.bairro].filter(Boolean).join(', '), `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); cepLocal = [v.bairro, `${v.localidade}/${v.uf}`].filter(Boolean).join(' — '); $('cepInfo').textContent = ''; if (typeof ckCepAchado === 'function') ckCepAchado(v); }
+      else { cepEndereco = ''; cepLocal = ''; $('cepInfo').textContent = 'Não achamos o endereço desse CEP automaticamente. Confira os números ou preencha o endereço abaixo.'; if (typeof ckCepManual === 'function') ckCepManual(); }
+    }
     let cotacao = null;
     if (LOJA.freteCep && LOJA.funcoes && sacola.length) {
       try {
@@ -2778,6 +2779,17 @@ const INSTAGRAM = {
     freteOps = [...retirada, ...(ehSertania(cep) ? local : []), ...envio];
     pintarFretes(); atualizarOpcoes(); $('sacCepBtn').disabled = false;
     rastrear('frete', cep.slice(0, 5));
+  }
+  // endereço pelo CEP em todo o Brasil: ViaCEP, com BrasilAPI e OpenCEP de reserva
+  async function buscarCep(cep) {
+    const tenta = async (url, conv) => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 3500);
+      try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) return null; const j = await r.json(); const v = conv(j); return v && v.localidade && v.uf ? v : null; }
+      catch (e) { return null; } finally { clearTimeout(t); }
+    };
+    return await tenta(`https://viacep.com.br/ws/${cep}/json/`, j => j.erro ? null : j)
+      || await tenta(`https://brasilapi.com.br/api/cep/v2/${cep}`, j => ({ logradouro: j.street || '', bairro: j.neighborhood || '', localidade: j.city, uf: j.state }))
+      || await tenta(`https://opencep.com/v1/${cep}`, j => j.erro ? null : j);
   }
   function diaUtil(n) { const d = new Date(); let f = 0; while (f < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) f++; } return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', ''); }
   $('sacCepBtn').addEventListener('click', calcularFrete);
@@ -2877,7 +2889,7 @@ const INSTAGRAM = {
   $('ckZap').addEventListener('input', e => { e.target.value = mascZap(e.target.value); });
 
   function ckCepAchado(v) {
-    ckCidadeUF = `${v.localidade}/${v.uf}`;
+    ckCidadeUF = `${v.localidade}/${v.uf}`; $('ckCidadeCampo').hidden = true;
     if (v.logradouro && (!$('ckRua').value || $('ckRua').dataset.auto)) { $('ckRua').value = v.logradouro; $('ckRua').dataset.auto = '1'; }
     if (v.bairro && (!$('ckBairro').value || $('ckBairro').dataset.auto)) { $('ckBairro').value = v.bairro; $('ckBairro').dataset.auto = '1'; }
     $('ckCidade').textContent = ckCidadeUF + ' · CEP ' + cepAtual.slice(0, 5) + '-' + cepAtual.slice(5);
@@ -2885,13 +2897,19 @@ const INSTAGRAM = {
     ckCompor();
     setTimeout(() => { const alvo = !$('ckRua').value ? $('ckRua') : !$('ckNum').value ? $('ckNum') : null; if (alvo && ck.classList.contains('aberto')) alvo.focus({ preventScroll: true }); }, 50);
   }
+  function ckCepManual() {
+    ['ckRua', 'ckBairro'].forEach(id => { const campo = $(id); if (campo.dataset.auto) { campo.value = ''; delete campo.dataset.auto; } });
+    ckCidadeUF = ''; $('ckCidadeCampo').hidden = false; $('ckEndereco').hidden = false;
+    $('ckCidade').textContent = 'CEP ' + cepAtual.slice(0, 5) + '-' + cepAtual.slice(5);
+    ckCompor(); setTimeout(() => { if (ck.classList.contains('aberto')) $('ckRua').focus({ preventScroll: true }); }, 50);
+  }
   function ckCompor() {
     const rua = $('ckRua').value.trim(), num = $('ckNum').value.trim(), comp = $('ckComp').value.trim();
     $('sacCidade').value = [rua, num].filter(Boolean).join(', ') + (comp ? ` (${comp})` : '');
-    cepLocal = [$('ckBairro').value.trim(), ckCidadeUF].filter(Boolean).join(' — ');
+    cepLocal = [$('ckBairro').value.trim(), ckCidadeUF || $('ckCidadeIn').value.trim()].filter(Boolean).join(' — ');
     atualizarLinkPedido();
   }
-  ['ckRua', 'ckNum', 'ckComp', 'ckBairro'].forEach(id => $(id).addEventListener('input', e => { delete e.target.dataset.auto; e.target.removeAttribute('aria-invalid'); ckCompor(); }));
+  ['ckRua', 'ckNum', 'ckComp', 'ckBairro', 'ckCidadeIn'].forEach(id => $(id).addEventListener('input', e => { delete e.target.dataset.auto; e.target.removeAttribute('aria-invalid'); ckCompor(); }));
   ['sacNome', 'ckZap', 'ckEmail'].forEach(id => $(id).addEventListener('input', e => e.target.removeAttribute('aria-invalid')));
 
   function ckSetModo(m) {
@@ -2926,10 +2944,11 @@ const INSTAGRAM = {
     if (n === 2) {
       $('ckErro2').textContent = '';
       if (ckModo === 'loja') return true;
-      if (!cepAtual || !ckCidadeUF) return erro('ckErro2', 'sacCep', 'Digite seu CEP para ver as opções de entrega.');
+      if (!cepAtual) return erro('ckErro2', 'sacCep', 'Digite seu CEP para ver as opções de entrega.');
       if ($('ckRua').value.trim().length < 3) return erro('ckErro2', 'ckRua', 'Escreva o nome da rua.');
       if (!$('ckNum').value.trim()) return erro('ckErro2', 'ckNum', 'Escreva o número (ou "s/n").');
       if ($('ckBairro').value.trim().length < 2) return erro('ckErro2', 'ckBairro', 'Escreva o bairro.');
+      if (!ckCidadeUF && $('ckCidadeIn').value.trim().length < 3) return erro('ckErro2', 'ckCidadeIn', 'Escreva a cidade e o estado.');
       const fr = freteAtual(); if (!fr || fr.tipo === 'retirada') return erro('ckErro2', null, 'Escolha uma opção de frete.');
       return true;
     }
