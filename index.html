@@ -2336,8 +2336,7 @@ const INSTAGRAM = {
           <h3><a href="${PAGINAS_PRODUTO.has(p.id) ? `/produto/${p.id}.html` : `#p/${p.id}`}" data-abrir="${p.id}">${p.nome}</a></h3>
           <div class="preco">${p.preco || "Consulte o preço"}</div>
           ${p.tam.length ? `<div class="tams">${p.tam.map(x => `<span${p.esg.has(x) ? ' class="esg" title="Esgotado"' : ''}>${x}</span>`).join('')}</div>` : '<div class="tams"></div>'}
-          <div class="card-acoes"><a class="btn js-quero" data-produto="${p.nome}" data-marca="${p.marca}" target="_blank" rel="noopener"
-             href="${zap(`Olá, DE men! Tenho interesse em: ${p.nome} (${p.marca}). Tem disponível?`)}">${ICON.zap}Pedir</a><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button></div>
+          <div class="card-acoes"><button class="btn js-quero" type="button" data-abrir="${p.id}" aria-label="Ver opções e comprar ${p.nome}">${ICON.sacola}Comprar</button><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button></div>
         </div>
       </article>`;
   }
@@ -3206,7 +3205,7 @@ const INSTAGRAM = {
           </div>` : ''}
           ${p.semEstoque ? `<div class="pp-acoes"><button class="btn cheio" data-avise="">${SVG.sino} Avise-me quando chegar</button><a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Perguntar no WhatsApp</a></div>` : `<div class="pp-acoes">
             <button class="btn cheio" id="ppAdd">${ICON.sacola} Adicionar à sacola</button>
-            <a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Pedir pelo WhatsApp</a>
+            <a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Tirar dúvida no WhatsApp</a>
           </div>`}
           <form class="avise" id="avise" hidden>
             <b>Avise-me quando chegar</b>
