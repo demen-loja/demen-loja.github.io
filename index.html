@@ -2757,6 +2757,11 @@ const INSTAGRAM = {
   async function calcularFrete() {
     const cep = $('sacCep').value.replace(/\D/g, '');
     if (cep.length !== 8) { $('cepInfo').textContent = 'Digite os 8 números do CEP.'; return; }
+    const cepAnterior = cepAtual || soDig(CLI.cep || '');
+    if (cepAnterior && cepAnterior !== cep) {
+      ['ckRua', 'ckNum', 'ckComp', 'ckBairro', 'ckCidadeIn'].forEach(id => { const campo = $(id); campo.value = ''; delete campo.dataset.auto; });
+      ckCidadeUF = ''; $('ckEndereco').hidden = true; $('sacCidade').value = ''; cepEndereco = ''; cepLocal = '';
+    }
     cepAtual = cep; $('cepInfo').textContent = 'Calculando…'; $('sacCepBtn').disabled = true;
     const base = opsPadrao();
     const retirada = base.filter(o => o.tipo === 'retirada'), local = base.filter(o => o.tipo === 'local'), manuais = base.filter(o => o.tipo === 'manual');
