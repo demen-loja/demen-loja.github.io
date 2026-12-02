@@ -3,7 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://gc.zgo.at https://www.instagram.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://brasilapi.com.br https://opencep.com https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://docs.google.com https://*.googleusercontent.com https://cdn.jsdelivr.net https://*.goatcounter.com https://feeds.behold.so; frame-src https://maps.google.com https://www.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<script>
+(function(){
+  var n = navigator, c = n.connection || n.mozConnection || n.webkitConnection;
+  var memoria = Number(n.deviceMemory || 0), nucleos = Number(n.hardwareConcurrency || 0);
+  var redeLimitada = !!(c && (c.saveData || /^(slow-2g|2g)$/.test(c.effectiveType || "")));
+  var aparelhoLimitado = (memoria > 0 && memoria <= 2) || (nucleos > 0 && nucleos <= 2);
+  if (redeLimitada || aparelhoLimitado) document.documentElement.setAttribute("data-desempenho", "leve");
+})();
+</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0d0d0d">
 <script>
@@ -1280,6 +1290,26 @@
     .btn:active,.chip:active{transform:none}
     .hero .brilho{transition:none}
   }
+
+  /* Modo leve automático: aplicado apenas a aparelhos/links limitados. */
+  html[data-desempenho="leve"] *,
+  html[data-desempenho="leve"] *::before,
+  html[data-desempenho="leve"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  html[data-desempenho="leve"] #particulas,
+  html[data-desempenho="leve"] .brilho,
+  html[data-desempenho="leve"] .cursor-dot,
+  html[data-desempenho="leve"] .cursor-ring,
+  html[data-desempenho="leve"] .hero-3d canvas{display:none!important}
+  html[data-desempenho="leve"] .hero-3d .hero-logo{display:block!important;opacity:1!important;visibility:visible!important;transform:none!important}
+  html[data-desempenho="leve"] .hero-3d::after{display:none!important}
+  html[data-desempenho="leve"] .revelar,
+  html[data-desempenho="leve"] .card,
+  html[data-desempenho="leve"] .cat-card,
+  html[data-desempenho="leve"] .marca-cel{opacity:1!important;transform:none!important;clip-path:none!important}
+  html[data-desempenho="leve"] .ck-topo{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .selo-cloudflare{display:inline-flex;align-items:center;gap:.45rem;width:max-content;border:1px solid var(--linha);padding:.42rem .65rem;color:var(--texto2);font-size:.72rem;letter-spacing:.03em}
+  .selo-cloudflare svg{width:17px;height:17px;flex:none;color:#f38020}
+  .selo-cloudflare:focus-visible{outline:2px solid var(--areia);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -1910,6 +1940,10 @@ const INSTAGRAM = {
       <span>Revenda autorizada • 100% originais</span>
       <a href="privacidade.html" class="link-priv">Política de privacidade e cookies</a>
       <button type="button" class="link-priv" id="prefCookies" style="background:none;border:0;cursor:pointer;font:inherit;padding:0;color:inherit">Preferências de cookies</button>
+      <a class="selo-cloudflare" href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer" aria-label="Site conectado à rede Cloudflare">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 17.5h12.4a3.2 3.2 0 0 0 .2-6.4A5.9 5.9 0 0 0 6.5 9.8a3.9 3.9 0 0 0-1.3 7.7Z"/><path d="m9.1 13.9 2 2 4-4"/></svg>
+        <span>Conectado à Cloudflare</span>
+      </a>
     </div>
   </div>
 </footer>
@@ -3892,13 +3926,17 @@ const INSTAGRAM = {
 })();
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
 <script>
-/* ================= EFEITOS ================= */
-(() => {
-  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(async function(){
+  if (document.documentElement.getAttribute("data-desempenho") !== "leve") {
+    const carregar = src => new Promise(resolve => {
+      const el = document.createElement('script'); el.src = src; el.onload = el.onerror = resolve; document.head.appendChild(el);
+    });
+    for (const src of ["https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js", "https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js", "https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"]) await carregar(src);
+  }
+  /* ================= EFEITOS ================= */
+  (() => {
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute("data-desempenho") === "leve";
   const toque = matchMedia('(hover: none)').matches;
   const temGsap = !!window.gsap;
   if (temGsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
@@ -4082,6 +4120,7 @@ const INSTAGRAM = {
     new MutationObserver(animaCards).observe(grade, { childList: true });
   }
 })();
+})();
 </script>
 
 <script type="importmap">
@@ -4092,13 +4131,14 @@ const INSTAGRAM = {
 </script>
 <script type="module">
 /* ================= LOGO 3D (Three.js) ================= */
-import * as THREE from 'three';
-import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-const caixa = document.getElementById('hero3d');
-const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
-try {
+if (document.documentElement.getAttribute("data-desempenho") !== "leve") {
+  try {
+    const THREE = await import('three');
+    const { SVGLoader } = await import('three/addons/loaders/SVGLoader.js');
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const caixa = document.getElementById('hero3d');
+    const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
   const canvas = document.createElement('canvas');
   if (!(canvas.getContext('webgl2') || canvas.getContext('webgl'))) throw new Error('sem WebGL');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -4209,8 +4249,12 @@ try {
     renderer.render(cena, camera);
   });
   window.__logo3d = true;
-} catch (erro) {
-  console.warn('Logo 3D indisponível — usando a logo normal.', erro);
+    } catch (erro) {
+      console.warn('Logo 3D indisponível — usando a logo normal.', erro);
+    }
+  } catch (erroImport) {
+    console.warn('Bibliotecas 3D indisponíveis — usando a logo normal.', erroImport);
+  }
 }
 </script>
 
