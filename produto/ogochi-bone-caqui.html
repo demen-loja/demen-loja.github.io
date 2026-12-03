@@ -15,7 +15,7 @@
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0d0d0d">
 <script>(function(){var t=null;try{t=localStorage.getItem('demen_tema')}catch(e){}if(t!=='claro'&&t!=='escuro')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'claro':'escuro';document.documentElement.setAttribute('data-tema',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='claro'?'#f7f4ef':'#0d0d0d'})();</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Product", "@id": "https://demen.com.br/produto/ogochi-bone-caqui.html#produto", "name": "Boné Caqui", "description": "Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás. Na DE men, em Sertânia-PE, com envio para todo o Brasil.", "image": ["https://demen.com.br/fotos/bone-ogochi-caqui-oficial.jpg"], "sku": "ogochi-bone-caqui", "brand": {"@type": "Brand", "name": "Ogochi"}, "category": "Acessórios", "url": "https://demen.com.br/produto/ogochi-bone-caqui.html"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Início", "item": "https://demen.com.br/"}, {"@type": "ListItem", "position": 2, "name": "Acessórios", "item": "https://demen.com.br/#vitrine"}, {"@type": "ListItem", "position": 3, "name": "Boné Caqui", "item": "https://demen.com.br/produto/ogochi-bone-caqui.html"}]}]}</script>
+<script type="application/ld+json" id="produto-jsonld">{"@context":"https://schema.org","@graph":[{"@type":"Product","@id":"https://demen.com.br/produto/ogochi-bone-caqui.html#produto","name":"Boné Caqui","description":"Boné Ogochi de algodão, aba curva e o monograma Og bordado na frente. Regulagem atrás. Na DE men, em Sertânia-PE, com envio para todo o Brasil.","image":["https://demen.com.br/fotos/bone-ogochi-caqui-oficial.jpg"],"sku":"ogochi-bone-caqui","brand":{"@type":"Brand","name":"Ogochi"},"category":"Acessórios","url":"https://demen.com.br/produto/ogochi-bone-caqui.html","offers":{"@type":"Offer","url":"https://demen.com.br/produto/ogochi-bone-caqui.html","priceCurrency":"BRL","price":"59.90","availability":"https://schema.org/InStock"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://demen.com.br/"},{"@type":"ListItem","position":2,"name":"Acessórios","item":"https://demen.com.br/#vitrine"},{"@type":"ListItem","position":3,"name":"Boné Caqui","item":"https://demen.com.br/produto/ogochi-bone-caqui.html"}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -110,13 +110,6 @@ footer{border-top:1px solid var(--linha);padding:2rem 0;font-size:.82rem;color:v
   minis.forEach((b, k) => b.addEventListener('click', () => tr.scrollTo({ left: k * tr.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
 })();
 </script>
-<script>/* preço e disponibilidade atuais, direto do painel da loja */
-(function(){var id=location.pathname.split('/').pop().replace(/\.html$/,'');if(!/^[a-z0-9-]+$/.test(id))return;
-fetch('https://ycoazbopchjxbmgxnqey.supabase.co/rest/v1/produtos?select=preco,sem_estoque&id=eq.'+id,{headers:{apikey:'sb_publishable_omkx2to9vt-wEAtpVAC_Eg_hToTt9JE'}})
-.then(function(r){return r.ok?r.json():null}).then(function(l){if(!Array.isArray(l))return;var p=l[0];
-var els=document.querySelectorAll('.produto .preco, .barra-fixa b');
-if(!p){els.forEach(function(e){e.textContent='Indisponível no momento';});return;}
-var t=p.sem_estoque?'Esgotado':(p.preco||'Consulte');els.forEach(function(e){e.textContent=t;});}).catch(function(){});})();
-</script>
+<script src="oferta.js" defer></script>
 </body>
 </html>
