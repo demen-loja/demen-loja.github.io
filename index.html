@@ -200,6 +200,10 @@
   .card .marca{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--areia)}
   .card h3{font-size:1.35rem}
   .card .preco{color:var(--texto2);font-size:.92rem}
+  .parcelamento-preco{color:var(--texto2);font-size:.75rem;line-height:1.35;margin:.1rem 0 .5rem}
+  .parcelamento-preco b{font-weight:650}
+  .pp-info .parcelamento-preco{font-size:.86rem}
+  .parcelamento-preco small{display:block;font-size:.74rem;margin-top:.15rem}
   .tams{display:flex;gap:.3rem;flex-wrap:wrap;margin:.3rem 0 .9rem}
   .tams span{font-size:.68rem;border:1px solid var(--linha);padding:.15rem .45rem;color:var(--cinza)}
   .card .btn{margin-top:auto;justify-content:center;padding:.75rem 1rem}
@@ -2327,6 +2331,12 @@ const INSTAGRAM = {
   const porId = id => PRODUTOS.find(p => p.id === id);
   const porNome = n => PRODUTOS.find(p => p.nome === n);
   const seloHTML = p => p.semEstoque ? '<span class="selo esgotado">Esgotado</span>' : p.selo === 'novo' ? '<span class="selo">Novidade</span>' : p.selo === 'ultimas' ? '<span class="selo ultimas">Últimas unidades</span>' : '';
+  function parcelamentoHTML(p, detalhe = false) {
+    const preco = /^R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})$/.exec(String(p.preco || '').trim());
+    if (!LOJA.pagamentoOnline || !LOJA.pagamentos.credito.ativo || p.semEstoque || !preco ||
+        Number(preco[1].replace(/\./g, '') + '.' + preco[2]) <= 0) return '';
+    return `<p class="parcelamento-preco"><b>Até 6x sem juros no cartão</b>${detalhe ? '<small>Consulte as parcelas disponíveis no checkout do Mercado Pago.</small>' : ''}</p>`;
+  }
   function cardHTML(p){
     return `
       <article class="card" data-id="${p.id}">
@@ -2335,6 +2345,7 @@ const INSTAGRAM = {
           <div class="marca">${p.marca}</div>
           <h3><a href="${PAGINAS_PRODUTO.has(p.id) ? `/produto/${p.id}.html` : `#p/${p.id}`}" data-abrir="${p.id}">${p.nome}</a></h3>
           <div class="preco">${p.preco || "Consulte o preço"}</div>
+          ${parcelamentoHTML(p)}
           ${p.tam.length ? `<div class="tams">${p.tam.map(x => `<span${p.esg.has(x) ? ' class="esg" title="Esgotado"' : ''}>${x}</span>`).join('')}</div>` : '<div class="tams"></div>'}
           <div class="card-acoes"><button class="btn js-quero" type="button" data-abrir="${p.id}" aria-label="Ver opções e comprar ${p.nome}">${ICON.sacola}Comprar</button><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button></div>
         </div>
@@ -3195,6 +3206,7 @@ const INSTAGRAM = {
           <div class="marca">${esc(p.marca)} • ${esc(p.sub || p.cat)}</div>
           <div class="pp-titulo-linha"><h2 class="pp-nome">${esc(p.nome)}</h2><button class="btn-compartilhar" id="ppCompartilhar" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button></div>
           <div class="preco">${esc(p.preco || 'Consulte o preço no WhatsApp')}</div>
+          ${parcelamentoHTML(p, true)}
           ${coresHTML(p)}
           ${pagLinha()}
           <p class="desc">${esc(p.desc || descPadrao(p))}</p>

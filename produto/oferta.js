@@ -25,6 +25,16 @@
     const sold = new Set(record && Array.isArray(record.esgotados) ? record.esgotados : []);
     const out = record && (record.sem_estoque || (sizes.length > 0 && sizes.every(size => sold.has(size))));
     elements.forEach(element => { element.textContent = !record ? 'Indisponível no momento' : out ? 'Esgotado' : price || 'Consulte'; });
+    const precoPrincipal = document.querySelector('.produto .preco');
+    if (precoPrincipal && normalized && !out) {
+      const aviso = document.createElement('p');
+      aviso.className = 'parcelamento-preco';
+      aviso.style.cssText = 'color:var(--texto2);font-size:.85rem;line-height:1.4;margin:.2rem 0 1rem';
+      const texto = document.createElement('strong');
+      texto.textContent = 'Até 6x sem juros no cartão';
+      aviso.append(texto, document.createElement('br'), 'Consulte as parcelas disponíveis no checkout do Mercado Pago.');
+      precoPrincipal.insertAdjacentElement('afterend', aviso);
+    }
     if (product) {
       if (normalized) {
         product.offers = { '@type': 'Offer', url: 'https://demen.com.br/produto/' + id + '.html', priceCurrency: 'BRL', price: normalized, availability: 'https://schema.org/' + (out ? 'OutOfStock' : 'InStock') };
