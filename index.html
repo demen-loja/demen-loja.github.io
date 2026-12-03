@@ -182,6 +182,28 @@
   /* Vitrine */
   .topo-sec{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;flex-wrap:wrap;margin-bottom:2rem}
   .controles{display:flex;flex-direction:column;gap:.8rem;margin-bottom:2.2rem}
+  .filtro-toggle.btn{display:none}
+  #filtrosVitrine .linha-filtro[hidden],.cupom-faixa[hidden]{display:none}
+  .cupom-faixa{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem 1rem;margin:0 0 1.25rem;padding:.7rem .85rem;border:1px solid var(--linha);background:var(--grafite);font-size:.78rem}
+  .cupom-faixa strong{color:var(--branco);font-weight:600}
+  #cupomTexto{display:block;color:var(--cinza);font-size:.73rem}
+  .cupom-faixa-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .8rem}
+  .cupom-faixa-acoes a{color:var(--branco);text-decoration:underline;text-underline-offset:.2em;display:inline-flex;align-items:center;min-height:36px}
+  #cupomCodigo{color:var(--branco);background:none;border:1px dashed var(--areia);padding:.25rem .55rem;min-height:36px;font:600 .74rem var(--sans);letter-spacing:.07em;cursor:pointer;user-select:all}
+  .cupom-status{color:var(--cinza);font-size:.7rem}
+  .cupom-status:empty{display:none}
+  .card-acoes .consultar{line-height:1.3;letter-spacing:0;text-transform:none;text-align:center;min-height:44px;white-space:normal}
+  @media (max-width:860px){
+    .filtro-toggle.btn{display:inline-flex;align-items:center;gap:.6rem;margin:0 0 .7rem;min-height:44px}
+    .filtro-toggle::after{content:"+"}
+    .filtro-toggle[aria-expanded="true"]::after{content:"−"}
+    #filtroToggle[aria-expanded="false"] + #filtrosVitrine{display:none}
+    #filtrosVitrine{background:var(--grafite);border:1px solid var(--linha);padding:.7rem;margin-bottom:1rem}
+    #filtrosVitrine .linha-filtro{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+    #filtrosVitrine .rot{width:100%}
+    #filtrosVitrine .chip{min-height:40px;padding:.35rem .55rem}
+    .cupom-faixa{gap:.3rem .7rem}
+  }
   .linha-filtro{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
   .linha-filtro .rot{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cinza);width:80px}
   .chip{background:none;border:1px solid var(--linha);color:var(--cinza);padding:.5rem 1rem;font-family:var(--sans);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
@@ -416,10 +438,6 @@
   .tabela{width:100%;border-collapse:collapse;font-size:.85rem}
   .tabela th,.tabela td{border-bottom:1px solid var(--linha);padding:.6rem .4rem;text-align:left}
   .tabela th{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--cinza);font-weight:500}
-  .cupom-modal{text-align:center;padding:2.6rem 2rem}
-  .cupom-modal .eyebrow{margin-bottom:.4rem}
-  .cupom-codigo{display:inline-block;border:1px dashed var(--areia);color:var(--areia);font-family:var(--serif);font-size:1.9rem;letter-spacing:.18em;padding:.4rem 1.4rem;margin:1rem 0 1.2rem}
-  .cupom-modal .btn{margin:0 auto}
 
   /* Seção: originalidade */
   .original{background:var(--grafite)}
@@ -565,9 +583,6 @@
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body.travado .bot-botao,body.travado .barra-app{opacity:0;pointer-events:none}
   .modal{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  .cupom-acoes{display:flex;flex-direction:column;gap:.6rem;align-items:stretch;max-width:320px;margin:0 auto}
-  .cupom-acoes .btn{justify-content:center;margin:0}
-  .cupom-codigo{cursor:pointer;user-select:all;background:none;font-family:var(--serif)}
   .link-fraco{background:none;border:0;color:var(--cinza);font-family:var(--sans);font-size:.78rem;text-decoration:underline;cursor:pointer;padding:.6rem;margin-top:.2rem}
   .fechar{min-width:44px;min-height:44px}
   .alca{display:none;width:44px;height:4px;border-radius:2px;background:var(--apagado);margin:0 auto 1.2rem}
@@ -633,9 +648,6 @@
   @media (max-width:860px){
     .busca,.ordenar,.campo,.busca-topo input,#botInput{font-size:16px}
     .busca-topo input{font-size:1.5rem}
-    .linha-filtro{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -1.4rem;padding:0 1.4rem}
-    .linha-filtro::-webkit-scrollbar{display:none}
-    .linha-filtro .chip,.linha-filtro .rot{flex:none}
     .linha-filtro .rot{width:auto;margin-right:.3rem}
     .topo-sec .acoes-vitrine .ordenar{flex:none;max-width:46%}
     .nav .logo span,.nav .marca-txt{white-space:nowrap}
@@ -647,10 +659,6 @@
     .modal.aberto{transform:none}
     .modal .alca{display:block}
     .modal .fechar{top:.4rem;right:.4rem}
-    .cupom-modal{padding-top:1.2rem}
-    .cupom-modal h3{font-size:1.75rem;line-height:1.15}
-    .cupom-modal img{height:36px!important;margin-bottom:.6rem!important}
-    .cupom-codigo{font-size:1.5rem;margin:.8rem 0 1rem}
     .barra-app{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:65;background:rgba(var(--vidro),.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);transition:opacity .2s}
     .barra-app button{background:none;border:0;color:var(--cinza);font-family:var(--sans);font-size:.6rem;letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.55rem 0 .5rem;cursor:pointer;position:relative;min-height:56px}
     .barra-app button.ativo{color:var(--branco)}
@@ -1345,7 +1353,7 @@ const LOJA = {
   promo: { ativo:true, texto:"Novidades Calvin Klein, Adidas e Ogochi na loja", chamada:"Ver vitrine", link:"#vitrine" },
 
   // Cupom que aparece uma vez para quem entra pela 1ª vez. CONFIRMAR COM O DONO antes de divulgar.
-  cupom: { ativo:true, titulo:"Ganhe 10% OFF na primeira compra", codigo:"PRIMEIRA10", texto:"Mostre este código no WhatsApp ou na loja. Válido na primeira compra.", depoisDeSegundos:20 },
+  cupom: { ativo:true, titulo:"Ganhe 10% OFF na primeira compra", codigo:"PRIMEIRA10", texto:"Mostre este código no WhatsApp ou na loja. Válido na primeira compra." },
 
   // Planilha do Google com os produtos (Arquivo > Compartilhar > Publicar na Web > CSV).
   // Cole o link aqui e o site passa a ler os produtos da planilha. Vazio = usa a lista PRODUTOS abaixo.
@@ -1612,6 +1620,43 @@ const INSTAGRAM = {
     <div class="wrap"><div class="atalhos-trilho" id="atalhosTrilho"></div></div>
   </section>
 
+  <section id="vitrine">
+    <div class="wrap">
+      <div class="topo-sec revelar">
+        <div>
+          <div class="eyebrow">Vitrine</div>
+          <h2>Escolha a sua peça</h2>
+        </div>
+        <div class="acoes-vitrine">
+          <input class="busca" id="busca" type="search" aria-label="Buscar produtos" placeholder="Buscar: polo, cinto, óculos, perfume...">
+          <select class="ordenar" id="ordenar" aria-label="Ordenar peças">
+            <option value="relevancia">Destaques</option>
+            <option value="novidades">Novidades primeiro</option>
+            <option value="az">Nome (A–Z)</option>
+            <option value="marca">Marca</option>
+          </select>
+        </div>
+      </div>
+      <aside class="cupom-faixa" id="cupomFaixa" aria-label="Cupom de primeira compra" hidden>
+        <div><strong id="cupomTitulo"></strong><span id="cupomTexto"></span></div>
+        <div class="cupom-faixa-acoes">
+          <button type="button" id="cupomCodigo"></button>
+          <a id="cupomBtn" target="_blank" rel="noopener">Usar no WhatsApp</a>
+          <span class="cupom-status" role="status" id="cupomStatus"></span>
+        </div>
+      </aside>
+      <button class="btn filtro-toggle" type="button" id="filtroToggle" aria-controls="filtrosVitrine" aria-expanded="false">Filtrar</button>
+      <div class="controles" id="filtrosVitrine">
+        <div class="linha-filtro" id="filtroMarca" role="group" aria-label="Marca"><span class="rot">Marca</span></div>
+        <div class="linha-filtro" id="filtroCat" role="group" aria-label="Categoria"><span class="rot">Categoria</span></div>
+        <div class="linha-filtro" id="filtroTam" role="group" aria-label="Tamanho"><span class="rot">Tamanho</span></div>
+      </div>
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <div class="grade" id="grade"></div>
+      <div class="mais-pecas" id="maisPecas" hidden><button class="btn" id="btnMais">Ver mais peças</button></div>
+    </div>
+  </section>
+
   <section class="novidades" id="novidades" hidden>
     <div class="wrap">
       <div class="nov-topo"><div><div class="eyebrow">Acabou de chegar</div><h2>Novidades na loja</h2></div>
@@ -1649,34 +1694,6 @@ const INSTAGRAM = {
         <figure><video src="img/topo-jaqueta.mp4" poster="img/topo-jaqueta-capa.jpg" muted loop playsinline preload="none" data-auto></video><figcaption><b>Vitrine DE men</b><span>Jaqueta verde, perfumes e tênis</span></figcaption></figure>
         <figure class="claro"><video src="img/topo-samba.mp4" poster="img/topo-samba-capa.jpg" muted loop playsinline preload="none" data-auto></video><figcaption><b>Adidas Samba OG</b><span>Preto com sola de borracha</span></figcaption></figure>
       </div>
-    </div>
-  </section>
-
-  <section id="vitrine">
-    <div class="wrap">
-      <div class="topo-sec revelar">
-        <div>
-          <div class="eyebrow">Vitrine</div>
-          <h2>Escolha a sua peça</h2>
-        </div>
-        <div class="acoes-vitrine">
-          <input class="busca" id="busca" type="search" aria-label="Buscar produtos" placeholder="Buscar: polo, cinto, óculos, perfume...">
-          <select class="ordenar" id="ordenar" aria-label="Ordenar peças">
-            <option value="relevancia">Destaques</option>
-            <option value="novidades">Novidades primeiro</option>
-            <option value="az">Nome (A–Z)</option>
-            <option value="marca">Marca</option>
-          </select>
-        </div>
-      </div>
-      <div class="controles revelar">
-        <div class="linha-filtro" id="filtroMarca"><span class="rot">Marca</span></div>
-        <div class="linha-filtro" id="filtroCat"><span class="rot">Categoria</span></div>
-        <div class="linha-filtro" id="filtroTam"><span class="rot">Tamanho</span></div>
-      </div>
-      <p class="contagem" id="contagem" aria-live="polite"></p>
-      <div class="grade" id="grade"></div>
-      <div class="mais-pecas" id="maisPecas" hidden><button class="btn" id="btnMais">Ver mais peças</button></div>
     </div>
   </section>
 
@@ -2105,22 +2122,6 @@ const INSTAGRAM = {
   <p class="nota" style="margin-top:1rem" id="guiaDica"></p>
 </div>
 
-<!-- Cupom de primeira compra -->
-<div class="modal cupom-modal" id="cupom" role="dialog" aria-modal="true" aria-label="Cupom de boas-vindas">
-  <div class="alca"></div>
-  <button class="fechar" data-fechar aria-label="Fechar">×</button>
-  <img src="img/monograma.svg" alt="" style="height:46px;margin:0 auto 1rem">
-  <div class="eyebrow">Bem-vindo à DE men</div>
-  <h3 id="cupomTitulo"></h3>
-  <button class="cupom-codigo" id="cupomCodigo" title="Toque para copiar"></button>
-  <p class="nota" id="cupomTexto" style="margin-bottom:1.2rem"></p>
-  <div class="cupom-acoes">
-    <a class="btn zap" id="cupomBtn" target="_blank" rel="noopener">Usar no WhatsApp</a>
-    <button class="btn" id="cupomCopiar">Copiar código</button>
-    <button class="link-fraco" data-fechar>Agora não</button>
-  </div>
-</div>
-
 <!-- Busca instantânea -->
 <div class="busca-tela" id="buscaTela" role="dialog" aria-modal="true" aria-label="Buscar no site">
   <div class="busca-topo">
@@ -2323,6 +2324,7 @@ const INSTAGRAM = {
   // esgotado: true (tudo acabou) ou lista de tamanhos, ex.: esgotado:["M","GG"]
   function prepararProdutos(){ PRODUTOS.forEach(p => {
     p.id = p.id || slug(p.marca + ' ' + p.nome); p.tam = p.tam || [];
+    if (p.cat?.trim().toLowerCase() === 'camisa') p.cat = 'Camisas';
     const e = p.esgotado;
     p.esg = new Set(e === true ? p.tam : Array.isArray(e) ? e.map(String) : typeof e === 'string' && e ? e.split(/[,;\/|]/).map(x => x.trim()).filter(Boolean) : []);
     p.semEstoque = e === true || (p.tam.length > 0 && p.tam.every(t => p.esg.has(t)));
@@ -2331,23 +2333,33 @@ const INSTAGRAM = {
   const porId = id => PRODUTOS.find(p => p.id === id);
   const porNome = n => PRODUTOS.find(p => p.nome === n);
   const seloHTML = p => p.semEstoque ? '<span class="selo esgotado">Esgotado</span>' : p.selo === 'novo' ? '<span class="selo">Novidade</span>' : p.selo === 'ultimas' ? '<span class="selo ultimas">Últimas unidades</span>' : '';
-  function parcelamentoHTML(p, detalhe = false) {
+  function temPrecoVitrine(p) {
     const preco = /^R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})$/.exec(String(p.preco || '').trim());
-    if (!LOJA.pagamentoOnline || !LOJA.pagamentos.credito.ativo || p.semEstoque || !preco ||
-        Number(preco[1].replace(/\./g, '') + '.' + preco[2]) <= 0) return '';
+    return !!preco && Number(preco[1].replace(/\./g, '') + '.' + preco[2]) > 0;
+  }
+  const prioridadeVitrine = p => p.semEstoque ? 2 : temPrecoVitrine(p) ? 0 : 1;
+  function parcelamentoHTML(p, detalhe = false) {
+    if (!LOJA.pagamentoOnline || !LOJA.pagamentos.credito.ativo || p.semEstoque || !temPrecoVitrine(p)) return '';
     return `<p class="parcelamento-preco"><b>Até 6x sem juros no cartão</b>${detalhe ? '<small>Consulte as parcelas disponíveis no checkout do Mercado Pago.</small>' : ''}</p>`;
   }
   function cardHTML(p){
+    const consultar = !p.semEstoque && !temPrecoVitrine(p);
+    const consultaUrl = consultar ? zap(`Olá, DE men! Qual o preço e a disponibilidade de ${p.nome} (${p.marca})?`) : '';
+    const acoes = consultar
+      ? `<a class="btn consultar" href="${consultaUrl}" target="_blank" rel="noopener">Consultar no WhatsApp</a>`
+      : p.semEstoque
+        ? `<button class="btn js-quero" type="button" data-abrir="${p.id}">Ver disponibilidade</button>`
+        : `<button class="btn js-quero" type="button" data-abrir="${p.id}" aria-label="Ver opções e comprar ${p.nome}">${ICON.sacola}Comprar</button><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button>`;
     return `
       <article class="card" data-id="${p.id}">
         <div class="foto" data-abrir="${p.id}">${seloHTML(p)}${foto(p.foto, p.nome, "Foto do produto")}${p.foto2 ? `<img class="foto2" src="${p.foto2}" alt="${p.nome} — outro ângulo" loading="lazy">` : ""}<button class="fav" data-fav="${p.nome}" aria-label="Salvar nos favoritos"><i class="fa-regular fa-heart"></i></button></div>
         <div class="info">
           <div class="marca">${p.marca}</div>
           <h3><a href="${PAGINAS_PRODUTO.has(p.id) ? `/produto/${p.id}.html` : `#p/${p.id}`}" data-abrir="${p.id}">${p.nome}</a></h3>
-          <div class="preco">${p.preco || "Consulte o preço"}</div>
+          <div class="preco">${temPrecoVitrine(p) ? p.preco : "Consulte o preço"}</div>
           ${parcelamentoHTML(p)}
           ${p.tam.length ? `<div class="tams">${p.tam.map(x => `<span${p.esg.has(x) ? ' class="esg" title="Esgotado"' : ''}>${x}</span>`).join('')}</div>` : '<div class="tams"></div>'}
-          <div class="card-acoes"><button class="btn js-quero" type="button" data-abrir="${p.id}" aria-label="Ver opções e comprar ${p.nome}">${ICON.sacola}Comprar</button><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button></div>
+          <div class="card-acoes">${acoes}</div>
         </div>
       </article>`;
   }
@@ -2375,18 +2387,45 @@ const INSTAGRAM = {
     $('filtroCat').querySelectorAll('.chip').forEach(c => c.remove());
     $('filtroMarca').insertAdjacentHTML('beforeend', marcasLista.map(m => `<button class="chip" data-tipo="marca" data-v="${m}">${m}</button>`).join(''));
     $('filtroCat').insertAdjacentHTML('beforeend', catsLista.map(c => `<button class="chip" data-tipo="cat" data-v="${c}">${c}</button>`).join(''));
-    const LETRAS = ["PP","P","M","G","GG","XG"];
-    const tams = [...new Set(PRODUTOS.filter(p => p.foto).flatMap(p => p.tam || []))]
-      .filter(t => LETRAS.includes(t) || /^\d{2,3}$/.test(t))
-      .sort((a, b) => (LETRAS.includes(a) ? LETRAS.indexOf(a) : 100 + +a) - (LETRAS.includes(b) ? LETRAS.indexOf(b) : 100 + +b));
+    montarTamanhos();
+  }
+  const LETRAS_FILTRO = ["XXS","XS","PP","S","P","M","L","G","XL","GG","2XL","XXL","XG","3XL","GGG","XGG","Único"];
+  let chaveTamanhos = null;
+  function montarTamanhos() {
+    const tams = [...new Set(PRODUTOS.filter(p => p.foto &&
+      (filtro.cat === "Todas" || p.cat === filtro.cat) &&
+      (filtro.marca === "Todas" || p.marca === filtro.marca)).flatMap(p => p.tam || []))]
+      .filter(t => LETRAS_FILTRO.includes(t) || /^\d{2,3}(?:\/\d{2,3})?$/.test(t))
+      .sort((a,b) => (LETRAS_FILTRO.includes(a) ? LETRAS_FILTRO.indexOf(a) : 100 + parseInt(a,10)) -
+        (LETRAS_FILTRO.includes(b) ? LETRAS_FILTRO.indexOf(b) : 100 + parseInt(b,10)));
+    if (!tams.includes(filtro.tam)) filtro.tam = "Todos";
+    const chave = tams.join('|');
+    if (chaveTamanhos === chave) return;
+    chaveTamanhos = chave;
     $('filtroTam').querySelectorAll('.chip').forEach(c => c.remove());
     $('filtroTam').insertAdjacentHTML('beforeend', ["Todos", ...tams].map(t => `<button class="chip" data-tipo="tam" data-v="${t}">${t}</button>`).join(''));
+    $('filtroTam').hidden = !tams.length;
   }
   montarFiltros();
   function atualizarChips(){
-    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('ativo', filtro[c.dataset.tipo] === c.dataset.v));
+    montarTamanhos();
+    document.querySelectorAll('#filtrosVitrine .chip').forEach(c => {
+      const ativo = filtro[c.dataset.tipo] === c.dataset.v;
+      c.classList.toggle('ativo', ativo);
+      c.setAttribute('aria-pressed', String(ativo));
+    });
+    const q = Number(filtro.marca !== "Todas") + Number(filtro.cat !== "Todas") + Number(filtro.tam !== "Todos");
+    $('filtroToggle').textContent = q ? `Filtrar (${q})` : 'Filtrar';
   }
-  document.querySelector('.controles').addEventListener('click', e => {
+  const filtroToggle = $('filtroToggle');
+  filtroToggle.addEventListener('click', () => filtroToggle.setAttribute('aria-expanded',
+    String(filtroToggle.getAttribute('aria-expanded') !== 'true')));
+  $('filtrosVitrine').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && matchMedia('(max-width:860px)').matches) {
+      e.preventDefault(); filtroToggle.setAttribute('aria-expanded', 'false'); filtroToggle.focus();
+    }
+  });
+  $('filtrosVitrine').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
     filtro[c.dataset.tipo] = c.dataset.v; filtro.limite = POR_PAGINA; atualizarChips(); render();
   });
@@ -2400,7 +2439,8 @@ const INSTAGRAM = {
       (filtro.cat === "Todas" || p.cat === filtro.cat) &&
       (filtro.tam === "Todos" || ((p.tam || []).includes(filtro.tam) && !p.esg.has(filtro.tam))) &&
       (!t || norm(`${p.nome} ${p.marca} ${p.cat} ${p.sub || ''}`).includes(t)));
-    if (filtro.ordem === 'novidades') lista.sort((a, b) => (b.selo === 'novo') - (a.selo === 'novo'));
+    if (filtro.ordem === 'relevancia') lista.sort((a, b) => prioridadeVitrine(a) - prioridadeVitrine(b));
+    else if (filtro.ordem === 'novidades') lista.sort((a, b) => (b.selo === 'novo') - (a.selo === 'novo'));
     else if (filtro.ordem === 'az') lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
     else if (filtro.ordem === 'marca') lista.sort((a, b) => a.marca.localeCompare(b.marca, 'pt') || a.nome.localeCompare(b.nome, 'pt'));
     $('contagem').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}` : '';
@@ -2676,7 +2716,7 @@ const INSTAGRAM = {
 
   /* ---------- Abrir / fechar painéis ---------- */
   const fundo = $('fundo'), pp = $('pp'), lb = $('lb'), sac = $('sacola');
-  [pp, lb, $('sacola'), $('sacolaItens'), $('sacolaRodape'), $('guia'), $('cupom')].forEach(el => el && el.setAttribute('data-lenis-prevent', ''));
+  [pp, lb, $('sacola'), $('sacolaItens'), $('sacolaRodape'), $('guia')].forEach(el => el && el.setAttribute('data-lenis-prevent', ''));
   let abertos = [];
   const comFundo = el => el.classList.contains('modal') || el.classList.contains('gaveta');
   let rolagemSalva = 0;
@@ -3177,7 +3217,10 @@ const INSTAGRAM = {
   let ppAtual = null, ppTam = null;
   function atualizarZapPP() {
     const p = ppAtual; if (!p) return;
-    $('ppZap').href = zap(`Olá, DE men! Quero: ${p.nome} (${p.marca})${ppTam ? ', tamanho ' + ppTam : ''}. Tem disponível?`);
+    const peca = `${p.nome} (${p.marca})${ppTam ? ', tamanho ' + ppTam : ''}`;
+    $('ppZap').href = zap(temPrecoVitrine(p) || p.semEstoque
+      ? `Olá, DE men! Quero: ${peca}. Tem disponível?`
+      : `Olá, DE men! Qual o preço e a disponibilidade de ${peca}?`);
     if ($('ppZap2')) $('ppZap2').href = $('ppZap').href;
   }
   function pagLinha() {
@@ -3205,10 +3248,10 @@ const INSTAGRAM = {
           <nav class="migalha" aria-label="Caminho"><button data-fechar>Início</button><span>/</span><button data-ir-cat="${esc(p.cat)}">${esc(p.cat)}</button><span>/</span><button data-ir-marca="${esc(p.marca)}">${esc(p.marca)}</button></nav>
           <div class="marca">${esc(p.marca)} • ${esc(p.sub || p.cat)}</div>
           <div class="pp-titulo-linha"><h2 class="pp-nome">${esc(p.nome)}</h2><button class="btn-compartilhar" id="ppCompartilhar" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button></div>
-          <div class="preco">${esc(p.preco || 'Consulte o preço no WhatsApp')}</div>
+          <div class="preco">${esc(temPrecoVitrine(p) ? p.preco : 'Consulte o preço no WhatsApp')}</div>
           ${parcelamentoHTML(p, true)}
           ${coresHTML(p)}
-          ${pagLinha()}
+          ${temPrecoVitrine(p) && !p.semEstoque ? pagLinha() : ''}
           <p class="desc">${esc(p.desc || descPadrao(p))}</p>
           ${p.tam.length ? `<div>
             <div class="rotulo"><span>Tamanho</span>${temGuia(p) ? '<button data-guia>Guia de tamanhos</button>' : ''}</div>
@@ -3216,8 +3259,8 @@ const INSTAGRAM = {
             ${p.esg.size && !p.semEstoque ? '<p class="nota-esg">Tamanho riscado está esgotado. Toque nele para ser avisado quando chegar.</p>' : ''}
           </div>` : ''}
           ${p.semEstoque ? `<div class="pp-acoes"><button class="btn cheio" data-avise="">${SVG.sino} Avise-me quando chegar</button><a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Perguntar no WhatsApp</a></div>` : `<div class="pp-acoes">
-            <button class="btn cheio" id="ppAdd">${ICON.sacola} Adicionar à sacola</button>
-            <a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Tirar dúvida no WhatsApp</a>
+            ${temPrecoVitrine(p) ? `<button class="btn cheio" id="ppAdd">${ICON.sacola} Adicionar à sacola</button>` : ''}
+            <a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} ${temPrecoVitrine(p) ? 'Tirar dúvida no WhatsApp' : 'Consultar no WhatsApp'}</a>
           </div>`}
           <form class="avise" id="avise" hidden>
             <b>Avise-me quando chegar</b>
@@ -3244,7 +3287,7 @@ const INSTAGRAM = {
             <div class="itens">${outros.map(o => `<button class="mini-card" data-abrir="${o.id}">${o.foto ? `<img src="${esc(o.foto)}" alt="" loading="lazy">` : ''}<span><small>${esc(o.marca)}</small>${esc(o.nome)}</span></button>`).join('')}</div>
             <button class="btn cheio" data-look="${li}">${ICON.sacola} Look completo na sacola</button></div>`; })()}
       ${rel.length ? `<div class="relacionados"><div class="eyebrow">Quem viu também gostou</div><h2>Combina com esta peça</h2><div class="grade">${rel.map(cardHTML).join('')}</div></div>` : ''}
-      <div class="pp-barra">${p.preco ? `<div class="pp-barra-preco"><small>${esc(p.marca)}</small><b>${esc(p.preco)}</b></div>` : ''}${p.semEstoque ? `<button class="btn cheio" data-avise="">${SVG.sino} Avise-me</button>` : `<button class="btn cheio" data-pp-add>${ICON.sacola} Sacola</button>`}<a class="btn zap" id="ppZap2" target="_blank" rel="noopener">${ICON.zap} WhatsApp</a></div>`;
+      <div class="pp-barra">${p.preco ? `<div class="pp-barra-preco"><small>${esc(p.marca)}</small><b>${esc(p.preco)}</b></div>` : ''}${p.semEstoque ? `<button class="btn cheio" data-avise="">${SVG.sino} Avise-me</button>` : temPrecoVitrine(p) ? `<button class="btn cheio" data-pp-add>${ICON.sacola} Sacola</button>` : ''}<a class="btn zap" id="ppZap2" target="_blank" rel="noopener">${ICON.zap} ${!p.semEstoque && !temPrecoVitrine(p) ? 'Consultar no WhatsApp' : 'WhatsApp'}</a></div>`;
     atualizarZapPP();
     abrir(pp); pp.scrollTop = 0;
     document.title = `${p.nome} | DE men`;
@@ -3549,26 +3592,29 @@ const INSTAGRAM = {
     });
   }
 
-  /* ---------- 14. Cupom de primeira compra ---------- */
+  /* ---------- 14. Faixa de cupom de primeira compra ---------- */
   const cp = LOJA.cupom;
-  if (cp && cp.ativo && cp.codigo && !lerLS('demen_cupom_visto', false)) {
-    $('cupomTitulo').textContent = cp.titulo; $('cupomCodigo').textContent = cp.codigo; $('cupomTexto').textContent = cp.texto || '';
+  if (cp && cp.ativo && cp.codigo) {
+    $('cupomTitulo').textContent = cp.titulo;
+    $('cupomTexto').textContent = cp.texto || '';
+    const codigo = $('cupomCodigo'), status = $('cupomStatus');
+    codigo.textContent = cp.codigo;
+    codigo.setAttribute('aria-label', 'Copiar código ' + cp.codigo);
     $('cupomBtn').href = zap(`Olá, DE men! Quero usar o cupom ${cp.codigo} na minha primeira compra.`);
-    // Só aparece depois que a pessoa rolou a página e passou um tempo, e nunca por cima de outra janela.
-    let rolou = false;
-    window.addEventListener('scroll', function marca() { if (window.scrollY > window.innerHeight * 1.2) { rolou = true; window.removeEventListener('scroll', marca); } }, { passive: true });
-    setTimeout(function tentar() {
-      const ocupado = abertos.length || $('bot').classList.contains('aberto') || $('buscaTela').classList.contains('aberto') || /^#p\//.test(location.hash) || document.activeElement?.tagName === 'INPUT';
-      if (!rolou || ocupado) return setTimeout(tentar, 5000);
-      abrir($('cupom')); gravarLS('demen_cupom_visto', true); rastrear('cupom', 'mostrado');
-    }, (cp.depoisDeSegundos || 20) * 1000);
-    const copiar = async () => {
-      try { await navigator.clipboard.writeText(cp.codigo); }
-      catch { const r = document.createRange(); r.selectNodeContents($('cupomCodigo')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); } catch {} }
-      $('cupomCopiar').textContent = 'Código copiado ✓'; rastrear('cupom', 'copiado');
-    };
-    $('cupomCopiar').addEventListener('click', copiar);
-    $('cupomCodigo').addEventListener('click', copiar);
+    $('cupomFaixa').hidden = false;
+    codigo.addEventListener('click', async () => {
+      status.textContent = '';
+      let copiado = false;
+      try { await navigator.clipboard.writeText(cp.codigo); copiado = true; }
+      catch {
+        const selecao = getSelection(), faixa = document.createRange();
+        faixa.selectNodeContents(codigo); selecao.removeAllRanges(); selecao.addRange(faixa);
+        try { copiado = document.execCommand('copy'); } catch {}
+        if (copiado) selecao.removeAllRanges();
+      }
+      status.textContent = copiado ? 'Código copiado ✓' : 'Copie o código selecionado.';
+      if (copiado) rastrear('cupom', 'copiado');
+    });
   }
 
   /* ---------- 10. Produtos vindos da planilha do Google ---------- */
