@@ -1399,7 +1399,7 @@ const LOJA = {
   // Bandeiras de cartão mostradas no site (confirme com a maquininha da loja): visa, mastercard, elo, amex, hipercard, diners
   bandeiras: ["visa", "mastercard", "elo", "amex", "hipercard"],
   pagamentos: {
-    pix:      { ativo:true, desconto:"10%" },     // condição no pedido pelo WhatsApp; preço online não muda
+    pix:      { ativo:true, desconto:"10%" },     // desconto sobre produtos para todo Pix
     credito:  { ativo:true, parcelas:0, semJuros:true, parcelaMinima:"" }, // parcelas: ex.: 3 → "até 3x sem juros". 0 = "parcelado (condições no WhatsApp)"
     debito:   { ativo:true },
     dinheiro: { ativo:true }                        // só para quem retira na loja ou recebe em Sertânia
@@ -1417,7 +1417,7 @@ const LOJA = {
 // Textos de pagamento montados a partir de LOJA.pagamentos (usados no site todo)
 (() => {
   const pg = LOJA.pagamentos || {}, c = pg.credito || {}, partes = [];
-  if (pg.pix && pg.pix.ativo) partes.push('Pix' + (pg.pix.desconto ? ` (${pg.pix.desconto} de desconto via WhatsApp)` : ''));
+  if (pg.pix && pg.pix.ativo) partes.push('Pix' + (pg.pix.desconto ? ` (${pg.pix.desconto} de desconto)` : ''));
   if (c.ativo) partes.push(c.parcelas > 1 ? `cartão de crédito em até ${c.parcelas}x${c.semJuros ? ' sem juros' : ''} ou à vista` : 'cartão de crédito à vista ou parcelado');
   if (pg.debito && pg.debito.ativo) partes.push('débito');
   if (pg.dinheiro && pg.dinheiro.ativo) partes.push('dinheiro na loja');
@@ -2077,9 +2077,10 @@ const INSTAGRAM = {
         <section class="ck-sec" data-p="3">
           <div class="ck-sec-topo"><i class="ck-num">3</i><h3>Pagamento</h3></div>
           <div class="ck-form">
-            <p class="ck-pix-aviso" id="ckPixAviso" hidden><b>10% de desconto no Pix</b><span>Para usar o desconto, escolha Pix no pedido pelo WhatsApp. No Mercado Pago, vale o total mostrado na seção de pagamento.</span><br><button class="ck-link" type="button" id="ckUsarPix">Escolher Pix pelo WhatsApp</button></p>
+            <p class="ck-pix-aviso" id="ckPixAviso" hidden><b>10% de desconto no Pix</b><span>Vale no site e no WhatsApp, sobre o valor dos produtos. O frete não muda.</span></p>
             <div class="op-lista ck-pag">
-              <label id="ckOpOnline"><input type="radio" name="modoPag" value="online" checked><span><b>Pagar agora, online</b><em id="ckOnlineDesc">Pix (aprovação na hora) ou cartão de crédito, no ambiente seguro do Mercado Pago</em><span class="ck-band"><i>Pix</i><i>Visa</i><i>Master</i><i>Elo</i><i>Amex</i></span></span><span class="preco-op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></label>
+              <label id="ckOpPix"><input type="radio" name="modoPag" value="pix"><span><b>Pix online com 10% de desconto</b><em id="ckPixDesc">Pague com QR Code ou Pix Copia e Cola no Mercado Pago</em></span><span class="preco-op">-10%</span></label>
+              <label id="ckOpOnline"><input type="radio" name="modoPag" value="online" checked><span><b>Cartão pelo Mercado Pago</b><em id="ckOnlineDesc">Pague no ambiente seguro do Mercado Pago</em><span class="ck-band"><i>Visa</i><i>Master</i><i>Elo</i><i>Amex</i></span></span><span class="preco-op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></label>
               <label id="ckOpZap"><input type="radio" name="modoPag" value="zap"><span><b>Combinar pelo WhatsApp</b><em>A loja confirma estoque e valores e você paga depois: Pix, cartão ou dinheiro na retirada</em></span><span class="preco-op"><svg class="ck-zapic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span></label>
             </div>
             <div id="ckZapOpcoes" hidden>
@@ -2395,7 +2396,7 @@ const INSTAGRAM = {
   function pixDescontoHTML(p) {
     const pix = LOJA.pagamentos.pix;
     if (!pix?.ativo || !pix.desconto || p.semEstoque) return '';
-    return '<p class="pix-desconto"><b>' + escVitrine(pix.desconto) + ' de desconto no Pix</b> pelo WhatsApp</p>';
+    return '<p class="pix-desconto"><b>' + escVitrine(pix.desconto) + ' de desconto no Pix</b></p>';
   }
   function imagemIlustrativa(src) {
     return /(?:^|\/)dez26-ilustrativa-[0-9]{2}[ab]?-[123]-(?:frente|lado|costas)\.webp$/i.test(src || '');
@@ -2849,9 +2850,11 @@ const INSTAGRAM = {
       `Entrega: ${entrega}${fr && fr.valor != null && fr.tipo !== 'retirada' ? ' (' + dinheiro(fr.valor) + ')' : ''}`,
       fr && fr.endereco && (cidade || cepAtual) ? `Endereço: ${[cidade.replace(/[,\s]+$/, ''), cepLocal].filter(Boolean).join(' — ')}${cepAtual ? ' — CEP ' + cepAtual.slice(0, 5) + '-' + cepAtual.slice(5) : ''}` : '',
       pg ? `Pagamento: ${pg}` : '',
+      pg.startsWith('Pix') && ckEstado.desconto ? `Desconto Pix nos produtos: ${dinheiro(ckEstado.desconto)}` : '',
+      pg.startsWith('Pix') && ckEstado.desconto && ckEstado.freteOk ? `Total com desconto: ${dinheiro(ckEstado.total)}` : '',
       '', 'Pode confirmar a disponibilidade e os valores?'].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   }
-  function atualizarLinkPedido() { $('sacEnviar').href = sacola.length ? zap(mensagemPedido()) : '#'; if (typeof atualizarTotais === 'function' && $('sacTotais')) atualizarTotais(); }
+  function atualizarLinkPedido() { if (typeof atualizarTotais === 'function' && $('sacTotais')) atualizarTotais(); $('sacEnviar').href = sacola.length ? zap(mensagemPedido()) : '#'; }
   let freteSacolaChave = '';
   function sacolaMudouFrete() { const k = sacola.map(i => i.k + 'x' + i.qtd).join(','); if (cepAtual && k !== freteSacolaChave && sacola.length) { freteSacolaChave = k; calcularFrete(); } freteSacolaChave = k; }
   function atualizarSacola() {
@@ -2958,16 +2961,21 @@ const INSTAGRAM = {
   function freteAtual() { const r = document.querySelector('input[name="frete"]:checked'); return r ? freteOps.find(o => o.id === r.value) || null : null; }
   // totais e botão de pagar online
   function itensComPreco() { return sacola.map(i => ({ ...i, preco: precoNum((porId(i.id) || {}).preco) })); }
+  function descontoPixCent(subtotal) { return Math.round(Math.round(subtotal * 100) / 10); }
   function atualizarTotais() {
     const its = itensComPreco(), todos = its.length && its.every(i => i.preco !== null), fr = freteAtual();
     const sub = its.reduce((t, i) => t + (i.preco || 0) * i.qtd, 0);
     const vf = fr ? fr.valor : null;
+    const modo = document.querySelector('input[name="modoPag"]:checked')?.value;
+    const pix = modo === 'pix' || (modo === 'zap' && document.querySelector('input[name="pagamento"]:checked')?.value === 'pix');
+    const desconto = todos && pix && PG.pix?.ativo ? descontoPixCent(sub) / 100 : 0;
+    const total = todos ? (Math.round(sub * 100) + Math.round((vf || 0) * 100) - Math.round(desconto * 100)) / 100 : null;
     const n = sacola.reduce((t, i) => t + i.qtd, 0);
     const freteTxt = fr && fr.tipo === 'retirada' ? 'Grátis' : vf == null ? (fr && fr.tipo === 'local' && cepAtual ? 'A combinar' : 'Calcule no passo 2') : vf === 0 ? 'Grátis' : dinheiro(vf);
     $('sacTotais').hidden = !sacola.length;
-    $('sacTotais').innerHTML = `<div><span>Produtos (${n})</span><b>${todos ? dinheiro(sub) : 'a confirmar'}</b></div><div><span>Frete</span><b>${freteTxt}</b></div><div class="total"><span>Total</span><b>${todos ? dinheiro(sub + (vf || 0)) : '—'}</b></div>${CRED.ativo && CRED.parcelas > 1 && todos ? `<div class="pix-info">ou em até ${CRED.parcelas}x no cartão</div>` : ''}`;
+    $('sacTotais').innerHTML = `<div><span>Produtos (${n})</span><b>${todos ? dinheiro(sub) : 'a confirmar'}</b></div><div><span>Frete</span><b>${freteTxt}</b></div>${desconto ? `<div><span>Desconto Pix (10%)</span><b>−${dinheiro(desconto)}</b></div>` : ''}<div class="total"><span>Total</span><b>${total != null ? dinheiro(total) : '—'}</b></div>${CRED.ativo && CRED.parcelas > 1 && todos ? `<div class="pix-info">ou em até ${CRED.parcelas}x no cartão</div>` : ''}`;
     const freteOk = fr && (fr.tipo === 'retirada' || ((fr.tipo === 'envio' || fr.tipo === 'local') && vf != null));
-    ckEstado = { todos, sub, vf, freteOk, total: todos ? sub + (vf || 0) : null, online: !!(LOJA.pagamentoOnline && todos && freteOk) };
+    ckEstado = { todos, sub, vf, freteOk, total, desconto, online: !!(LOJA.pagamentoOnline && todos && freteOk) };
     if (typeof ckPintarPagamento === 'function') ckPintarPagamento();
   }
   var ckEstado = {};
@@ -2994,16 +3002,23 @@ const INSTAGRAM = {
   ['sacNome', 'sacCidade'].forEach(id => $(id).addEventListener('input', atualizarLinkPedido));
   $('sacEnviar').addEventListener('click', e => { if (!sacola.length) e.preventDefault(); else rastrear('pedido', sacola.length + ' itens'); });
   $('sacPagar').addEventListener('click', async () => {
-    const fr = freteAtual(); if (!fr) return;
+    const fr = freteAtual(); if (!fr || !ckEstado.online) return;
+    const metodo = document.querySelector('input[name="modoPag"]:checked')?.value === 'pix' ? 'pix' : 'cartao';
+    const email = $('ckEmail').value.trim();
+    if (metodo === 'pix' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      ckIr(1); $('ckErro1').textContent = 'Informe seu e-mail para pagar com Pix pelo Mercado Pago.'; $('ckEmail').focus(); return;
+    }
     if (fr.endereco && $('sacCidade').value.trim().length < 6) { $('sacPagarInfo').textContent = 'Escreva o endereço de entrega (rua, número e bairro).'; $('sacCidade').focus(); return; }
     const bt = $('sacPagar'); bt.disabled = true; $('sacPagarTxt').textContent = 'Abrindo pagamento seguro…'; $('sacPagarInfo').textContent = '';
     try {
       const r = await fetch(LOJA.funcoes + 'pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        metodo,
         itens: sacola.map(i => ({ id: i.id, tam: i.tam, qtd: i.qtd })),
         frete: { tipo: fr.tipo, servico: fr.servico, cep: cepAtual, endereco: [$('sacCidade').value.trim().replace(/[,\s]+$/, ''), cepLocal].filter(Boolean).join(' — ') },
-        cliente: { nome: $('sacNome').value.trim(), contato: [$('ckZap').value.trim(), $('ckEmail').value.trim()].filter(Boolean).join(' | ') } }) });
+        cliente: { email, nome: $('sacNome').value.trim(), contato: [$('ckZap').value.trim(), $('ckEmail').value.trim()].filter(Boolean).join(' | ') } }) });
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error(j.erro || 'erro');
+      if (j.metodo !== metodo || (metodo === 'pix' && (!(j.desconto > 0) || Math.round(Number(j.total) * 100) !== Math.round(ckEstado.total * 100)))) throw new Error('Não foi possível confirmar o valor deste pagamento. Atualize a página e tente novamente');
       const reg = { codigo: j.codigo, total: j.total, em: Date.now(), entrega: fr.nome + (fr.tipo === 'retirada' ? '' : ' — ' + $('sacCidade').value.trim()), retirada: fr.tipo === 'retirada', frete: fr.valor || 0,
         itens: sacola.map(i => ({ nome: i.nome, marca: i.marca, tam: i.tam, qtd: i.qtd, foto: i.foto, preco: precoItem(i) })) };
       gravarLS('demen_pedido', reg);
@@ -3133,15 +3148,17 @@ const INSTAGRAM = {
   function ckPintarPagamento() {
     const E = ckEstado || {};
     $('ckTotalTopo').textContent = E.total != null ? dinheiro(E.total) : '';
-    const onl = $('ckOpOnline'), rOn = onl.querySelector('input'), rZap = $('ckOpZap').querySelector('input');
+    const onl = $('ckOpOnline'), pix = $('ckOpPix'), rPix = pix.querySelector('input'), rOn = onl.querySelector('input'), rZap = $('ckOpZap').querySelector('input');
     const motivo = !LOJA.pagamentoOnline ? 'Pagamento online indisponível no momento.' : !E.todos ? 'Algumas peças ainda não têm preço no site.' : !E.freteOk ? 'A entrega escolhida tem valor a combinar: finalize pelo WhatsApp.' : '';
     onl.classList.toggle('desligado', !!motivo);
-    $('ckOnlineDesc').textContent = motivo || `Pix (aprovação na hora) ou cartão de crédito${CRED.parcelas > 1 ? ` em até ${CRED.parcelas}x` : ''}, no ambiente seguro do Mercado Pago`;
-    if (motivo && rOn.checked) rZap.checked = true;
+    $('ckOnlineDesc').textContent = motivo || `Cartão de crédito${CRED.parcelas > 1 ? ` em até ${CRED.parcelas}x` : ''}, no ambiente seguro do Mercado Pago`;
+    pix.classList.toggle('desligado', !!motivo);
+    rOn.disabled = rPix.disabled = !!motivo;
+    $('ckPixDesc').textContent = motivo || 'Pague com QR Code ou Pix Copia e Cola no Mercado Pago';
+    if (motivo && (rOn.checked || rPix.checked)) rZap.checked = true;
     if (!motivo && !ckPagManual) rOn.checked = true;
     const zapModo = rZap.checked;
     $('ckPixAviso').hidden = !sacola.length || !PG.pix?.ativo || !PG.pix.desconto;
-    $('ckUsarPix').hidden = zapModo && !!document.querySelector('input[name="pagamento"][value="pix"]:checked');
     $('ckZapOpcoes').hidden = !zapModo;
     $('sacPagar').hidden = zapModo; $('sacEnviar').hidden = !zapModo;
     $('sacPagar').disabled = !E.online;
@@ -3149,14 +3166,7 @@ const INSTAGRAM = {
     $('sacPagarInfo').textContent = zapModo ? 'Abrimos o WhatsApp com o pedido pronto: é só tocar em enviar.' : '';
   }
   var ckPagManual = false;
-  $('ckUsarPix').addEventListener('click', () => {
-    const pedidoZap = $('ckOpZap').querySelector('input');
-    const pix = document.querySelector('input[name="pagamento"][value="pix"]');
-    if (!pix) return;
-    ckPagManual = true; pedidoZap.checked = true; pix.checked = true;
-    atualizarOpcoes(); pix.focus();
-  });
-  document.querySelectorAll('input[name="modoPag"]').forEach(r => r.addEventListener('change', () => { ckPagManual = true; ckPintarPagamento(); rastrear('checkout', 'pag-' + r.value); }));
+  document.querySelectorAll('input[name="modoPag"]').forEach(r => r.addEventListener('change', () => { ckPagManual = true; atualizarOpcoes(); rastrear('checkout', 'pag-' + r.value); }));
 
   function abrirCheckout() {
     if (!sacola.length) return;
