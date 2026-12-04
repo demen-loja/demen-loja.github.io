@@ -629,7 +629,6 @@
   .migalha button:hover{color:var(--branco)}
   .pp-trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5;background:linear-gradient(135deg,var(--ph1),var(--ph2));position:relative}
   .pp-trilho::-webkit-scrollbar{display:none}
-  .ia-selo{position:absolute;left:.4rem;bottom:.4rem;z-index:3;padding:.25rem .45rem;border-radius:4px;background:#201e1a;color:#fff;font-size:.67rem;line-height:1.35;letter-spacing:0;text-transform:none;pointer-events:none}
   .ia-foto{background:#eee8e1}
   .pp-slide.ia-foto img,.card .foto.ia-foto img{object-fit:contain}
   .pp-aviso-ilustrativo{margin:.55rem 0 0;color:var(--texto2);font-size:.83rem;line-height:1.45}
@@ -2401,7 +2400,6 @@ const INSTAGRAM = {
   function imagemIlustrativa(src) {
     return /(?:^|\/)dez26-ilustrativa-[0-9]{2}[ab]?-[123]-(?:frente|lado|costas)\.webp$/i.test(src || '');
   }
-  const seloIlustrativo = '<span class="ia-selo">Ilustração por IA</span>';
   function cardHTML(p){
     const consultar = !p.semEstoque && !temPrecoVitrine(p);
     const consultaUrl = consultar ? zap(`Olá, DE men! Qual o preço e a disponibilidade de ${p.nome} (${p.marca})?`) : '';
@@ -2412,7 +2410,7 @@ const INSTAGRAM = {
         : `<button class="btn js-quero" type="button" data-abrir="${p.id}" aria-label="Ver opções e comprar ${p.nome}">${ICON.sacola}Comprar</button><button class="btn-sacola" data-add="${p.id}" aria-label="Adicionar à sacola" title="Adicionar à sacola">${ICON.sacola}</button>`;
     return `
       <article class="card" data-id="${p.id}">
-        <div class="foto${imagemIlustrativa(p.foto) ? ' ia-foto' : ''}" data-abrir="${p.id}">${seloHTML(p)}${imagemIlustrativa(p.foto) ? seloIlustrativo : ''}${foto(p.foto, p.nome, "Foto do produto")}${p.foto2 ? `<img class="foto2" src="${p.foto2}" alt="${p.nome} — outro ângulo" loading="lazy">` : ""}<button class="fav" data-fav="${p.nome}" aria-label="Salvar nos favoritos"><i class="fa-regular fa-heart"></i></button></div>
+        <div class="foto${imagemIlustrativa(p.foto) ? ' ia-foto' : ''}" data-abrir="${p.id}">${seloHTML(p)}${foto(p.foto, p.nome, "Foto do produto")}${p.foto2 ? `<img class="foto2" src="${p.foto2}" alt="${p.nome} — outro ângulo" loading="lazy">` : ""}<button class="fav" data-fav="${p.nome}" aria-label="Salvar nos favoritos"><i class="fa-regular fa-heart"></i></button></div>
         <div class="info">
           <div class="marca">${p.marca}</div>
           <h3><a href="${PAGINAS_PRODUTO.has(p.id) ? `/produto/${p.id}.html` : `#p/${p.id}`}" data-abrir="${p.id}">${p.nome}</a></h3>
@@ -3312,10 +3310,10 @@ const INSTAGRAM = {
       <div class="pp-corpo">
         <div class="pp-galeria">
           ${seloHTML(p)}
-          <div class="pp-trilho" id="ppTrilho">${fotos.length ? fotos.map((f, i) => `<div class="pp-slide${imagemIlustrativa(f) ? ' ia-foto' : ''}"><img src="${esc(f)}" alt="${esc(p.nome)}${imagemIlustrativa(f) ? ' — imagem ilustrativa' : ''}${i ? ' — foto ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''}>${imagemIlustrativa(f) ? seloIlustrativo : ''}</div>`).join('') : '<div class="pp-slide">Foto em breve</div>'}</div>
+          <div class="pp-trilho" id="ppTrilho">${fotos.length ? fotos.map((f, i) => `<div class="pp-slide${imagemIlustrativa(f) ? ' ia-foto' : ''}"><img src="${esc(f)}" alt="${esc(p.nome)}${imagemIlustrativa(f) ? ' — imagem ilustrativa' : ''}${i ? ' — foto ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''}></div>`).join('') : '<div class="pp-slide">Foto em breve</div>'}</div>
           ${fotos.length > 1 ? `<div class="pp-pontos" id="ppPontos">${fotos.map((_, i) => `<i class="${i ? '' : 'ativo'}"></i>`).join('')}</div>` : ''}
           ${fotos.length > 1 ? `<div class="pp-miniaturas">${fotos.map((f, i) => `<button class="${i ? '' : 'ativo'}" data-foto="${i}" aria-label="Foto ${i + 1}${imagemIlustrativa(f) ? ' (ilustração)' : ''}"><img src="${esc(f)}" alt=""></button>`).join('')}</div>` : ''}
-          ${galeriaIlustrada ? '<p class="pp-aviso-ilustrativo">As imagens com o selo “Ilustração por IA” simulam o caimento e os ângulos. Confira os detalhes nas fotos reais da peça nesta galeria.</p>' : ''}
+          ${galeriaIlustrada ? '<p class="pp-aviso-ilustrativo">As imagens com modelo geradas por IA são ilustrativas. Para conferir os detalhes da peça, veja também as fotos reais nesta galeria.</p>' : ''}
         </div>
         <div class="pp-info">
           <nav class="migalha" aria-label="Caminho"><button data-fechar>Início</button><span>/</span><button data-ir-cat="${esc(p.cat)}">${esc(p.cat)}</button><span>/</span><button data-ir-marca="${esc(p.marca)}">${esc(p.marca)}</button></nav>
