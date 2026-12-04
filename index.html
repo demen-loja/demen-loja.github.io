@@ -3032,7 +3032,7 @@ const INSTAGRAM = {
     const q = new URLSearchParams(location.search), cod = q.get('pedido'), st = q.get('pagamento'); if (!cod || !st) return;
     history.replaceState(null, '', location.pathname + location.hash);
     const guardado = lerLS('demen_pedido', null);
-    if (!['aprovado', 'pendente', 'recusado'].includes(st) || !/^DM\d{6}-[A-F0-9]{5}$/.test(cod)) return;
+    if (!['aprovado', 'pendente', 'recusado'].includes(st) || !/^DM\d{6}-(?:[A-F0-9]{5}|[A-F0-9]{24})$/.test(cod)) return;
     if (st === 'aprovado' || st === 'pendente') { sacola = []; salvarSacola(); try { localStorage.removeItem('demen_pedido'); } catch (e) {} }
     setTimeout(() => mostrarPedido(cod, { volta: st, guardado: guardado && guardado.codigo === cod ? guardado : null }), 300);
     rastrear('pagamento-' + st, cod);
@@ -3242,7 +3242,7 @@ const INSTAGRAM = {
       <div class="pd-ok"><h2>Meus pedidos</h2><p>Pedidos pagos pelo site neste aparelho. Toque em um para ver o andamento.</p></div>
       <div class="pd-lista" id="pdLista">${hist.length ? hist.map(x => `<button type="button" data-pd="${esc(x.codigo)}"><span><b>${esc(x.codigo)}</b><br><small>${new Date(x.em).toLocaleDateString('pt-BR')} · ${x.itens.length} ${x.itens.length === 1 ? 'peça' : 'peças'} · ${dinheiro(Number(x.total))}</small></span><span class="pd-st" data-st="${esc(x.codigo)}">…</span></button>`).join('') : '<p class="nota" style="text-align:center">Nenhum pedido pago pelo site neste aparelho ainda.</p>'}</div>
       <div class="pd-caixa" style="margin-top:1.2rem"><h3>Tem o código do pedido?</h3>
-        <form class="pd-busca" id="pdBusca"><label class="ck-campo"><span class="isca">Código do pedido</span><input id="pdCod" placeholder="Ex.: DM261201-AB12C" maxlength="20" autocapitalize="characters"></label><button class="btn ck-btn-sec" type="submit">Ver</button></form></div>`;
+        <form class="pd-busca" id="pdBusca"><label class="ck-campo"><span class="isca">Código do pedido</span><input id="pdCod" placeholder="Ex.: DM261201-AB12C" maxlength="40" autocapitalize="characters"></label><button class="btn ck-btn-sec" type="submit">Ver</button></form></div>`;
     if (!telaPed.classList.contains('aberto')) { abrir(telaPed); telaPed.scrollTop = 0; }
     for (const x of hist) consultaPedido(x.codigo).then(info => { const el = $('pedidoConteudo').querySelector(`[data-st="${x.codigo}"]`); if (!el) return; const s = info ? ST[info.status] : null; el.textContent = s ? s.t : '—'; if (s && s.c) el.classList.add(s.c); });
   }
@@ -3254,7 +3254,7 @@ const INSTAGRAM = {
     if (e.target.closest('[data-pd-loja]')) { fechar(telaPed); return; }
     if (e.target.closest('[data-pd-sacola]')) { fechar(telaPed); abrirSacola(); return; }
   });
-  telaPed.addEventListener('submit', e => { if (e.target.id !== 'pdBusca') return; e.preventDefault(); const c = $('pdCod').value.trim().toUpperCase().replace(/\s/g, ''); if (/^DM\d{6}-[A-F0-9]{5}$/.test(c)) mostrarPedido(c); else aviso('Confira o código do pedido (ex.: DM261201-AB12C)', false); });
+  telaPed.addEventListener('submit', e => { if (e.target.id !== 'pdBusca') return; e.preventDefault(); const c = $('pdCod').value.trim().toUpperCase().replace(/\s/g, ''); if (/^DM\d{6}-(?:[A-F0-9]{5}|[A-F0-9]{24})$/.test(c)) mostrarPedido(c); else aviso('Confira o código do pedido (ex.: DM261201-AB12C)', false); });
   $('pedidoFechar').addEventListener('click', () => fechar(telaPed));
   // links "Meus pedidos" em qualquer lugar do site
   document.addEventListener('click', e => { if (e.target.closest('[data-meus-pedidos]')) { e.preventDefault(); fechar(sac); mostrarMeusPedidos(); } });
@@ -4512,7 +4512,7 @@ async function pintarAvalProduto(p) {
   }
   box.innerHTML = `<div class="eyebrow">Avaliações</div><h2>O que dizem desta peça</h2><div class="aval-resumo">Carregando…</div>`;
   let lista = [];
-  if (sb) { const { data } = await sb.from('avaliacoes').select('nota, texto, nome, cidade, criado_em, aprovado, user_id').eq('produto', p.id).order('criado_em', { ascending: false }).limit(30); lista = data || []; }
+  if (sb) { const { data } = await sb.from('avaliacoes').select('nota, texto, nome, cidade, criado_em, aprovado').eq('produto', p.id).order('criado_em', { ascending: false }).limit(30); lista = data || []; }
   const ok = lista.filter(a => a.aprovado);
   const media = ok.length ? ok.reduce((t, a) => t + a.nota, 0) / ok.length : 0;
   box.innerHTML = `<div class="eyebrow">Avaliações</div><h2>O que dizem desta peça</h2>
