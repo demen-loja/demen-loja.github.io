@@ -630,13 +630,15 @@
   .pp-trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5;background:linear-gradient(135deg,var(--ph1),var(--ph2));position:relative}
   .pp-trilho::-webkit-scrollbar{display:none}
   .ia-foto{background:#eee8e1}
-  .pp-slide.ia-foto img,.card .foto.ia-foto img{object-fit:contain}
+  .card .foto.ia-foto img{position:absolute;inset:0;display:block;object-fit:contain}
+  .card:hover .foto.ia-foto img{transform:none}
   .pp-aviso-ilustrativo{margin:.55rem 0 0;color:var(--texto2);font-size:.83rem;line-height:1.45}
   .pp-miniaturas{flex-wrap:wrap}
   .pp-slide{flex:0 0 100%;scroll-snap-align:center;overflow:hidden;position:relative;display:grid;place-items:center;color:var(--ph-txt);font-size:.75rem;letter-spacing:.2em;text-transform:uppercase}
-  .pp-slide img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(0.23,1,0.32,1);transform-origin:center}
+  /* Tira a imagem do fluxo para a dimensão original não esticar o slide. */
+  .pp-slide img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;transition:transform .5s cubic-bezier(0.23,1,0.32,1);transform-origin:center}
   @media (hover:hover){.pp-slide{cursor:zoom-in}.pp-slide.zoom img{transform:scale(2)}}
-  .pp-galeria{position:relative}
+  .pp-galeria{position:relative;min-width:0}
   .pp-galeria .selo{z-index:3}
   .pp-pontos{display:none;justify-content:center;gap:.4rem;margin-top:.8rem}
   .pp-pontos i{width:7px;height:7px;border-radius:50%;background:var(--apagado)}
@@ -680,7 +682,7 @@
     .bot-botao{display:none}
     .bot{bottom:calc(66px + env(safe-area-inset-bottom));right:12px;height:min(520px,calc(100dvh - 150px))}
     .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
-    .pp-trilho{margin:0 -1.4rem}
+    .pp-trilho{margin:0 -1.4rem;aspect-ratio:3/4;max-height:calc(100svh - 172px)}
     .pp-miniaturas{display:none}
     .pp-pontos{display:flex}
     .pp-barra{display:flex;gap:.5rem;position:sticky;bottom:0;z-index:3;background:rgba(var(--vidro),.97);border-top:1px solid var(--linha);padding:.7rem 1.4rem calc(.7rem + env(safe-area-inset-bottom));margin:0 -1.4rem}
