@@ -48,7 +48,22 @@
   .logo-login{display:block;height:96px;width:auto;margin:0 auto 1rem}
   .cartao h1{text-align:center}
   header.topo h1 small{font-family:var(--sans);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cinza);margin-left:.4rem}
-  .abas{display:flex;gap:.4rem;margin:18px 0}
+  .abas{display:flex;flex-wrap:wrap;gap:.4rem;margin:18px 0}
+.ped-filtros,.ped-paginacao{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.ped-filtros input{min-width:0;flex:1}
+.ped-lista{display:grid;gap:.65rem;margin:1rem 0}
+.ped-card{border:1px solid var(--linha);background:var(--grafite);border-radius:12px;overflow:hidden}
+.ped-card summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;padding:1rem;cursor:pointer;overflow-wrap:anywhere}
+.ped-card summary small{display:block;color:var(--cinza);margin-top:.2rem}
+.ped-card summary strong{white-space:nowrap}
+.ped-card details:not([open]) summary{margin-bottom:0}
+.ped-detalhes{padding:0 1rem 1rem;line-height:1.55;overflow-wrap:anywhere}
+.ped-detalhes ul{padding-left:1.3rem}
+.ped-editar{border-top:1px solid var(--linha);padding-top:.8rem;display:grid;gap:.65rem;max-width:33rem}
+.ped-editar label{display:grid;gap:.2rem}
+.ped-editar .btn{justify-self:start}
+.ped-paginacao{padding:0 0 1.3rem}
+@media(max-width:480px){.ped-card summary{grid-template-columns:1fr}.ped-filtros{width:100%}}
   .abas button{border:1px solid var(--linha);background:none;border-radius:999px;padding:.55rem 1.1rem;cursor:pointer;font-size:.85rem}
   .abas button[aria-selected=true]{background:var(--areia);border-color:var(--areia);color:#111}
   /* lista */
@@ -183,6 +198,7 @@
     <div class="abas" role="tablist">
       <button role="tab" aria-selected="true" data-aba="produtos">Produtos</button>
       <button role="tab" aria-selected="false" data-aba="visitas">Visitas</button>
+      <button role="tab" aria-selected="false" data-aba="pedidos">Pedidos</button>
     </div>
 
     <section id="abaProdutos">
@@ -196,6 +212,14 @@
       </div>
       <p class="resumo" id="resumo"></p>
       <div class="lista" id="lista"></div>
+    </section>
+
+    <section id="abaPedidos" hidden>
+      <div class="barra"><form id="pedBusca" class="ped-filtros"><input id="pedBuscaCod" type="search" maxlength="33" placeholder="Buscar pelo código DM" aria-label="Código do pedido"><button class="btn" type="submit">Buscar</button></form><button id="pedRecarregar" class="btn" type="button">Atualizar</button></div>
+      <p class="dica">Atualize a entrega sem alterar o pagamento. O cliente acompanha pelo código do pedido na vitrine.</p>
+      <p id="pedInfo" class="resumo" role="status"></p>
+      <div id="pedLista" class="ped-lista"></div>
+      <div class="ped-paginacao" id="pedPaginacao" hidden><button class="btn" id="pedAnterior" type="button">Anterior</button><button class="btn" id="pedProximo" type="button">Próxima</button></div>
     </section>
 
     <section id="abaVisitas" hidden>
@@ -296,18 +320,21 @@ $('formNovaSenha').addEventListener('submit', async e => {
   if (error) return msg($('nsMsg'), /aal2|insufficient/i.test(error.message) ? 'Para trocar a senha, confirme antes o código do app autenticador.' : 'Não deu para salvar: ' + error.message, 'erro');
   recuperando = false; msg($('nsMsg'), 'Senha salva.', 'ok'); history.replaceState(null, '', location.pathname); setTimeout(iniciar, 600);
 });
-const sair = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+const sair = async () => { limparPedidos(); await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 $('btnSair').addEventListener('click', sair); $('saSair').addEventListener('click', sair);
 
+let pedPagina=0,pedFiltro='',pedRequest=0,pedSalvando=false;
+function limparPedidos(){pedRequest++;$('pedLista').replaceChildren();$('pedInfo').textContent='';$('pedPaginacao').hidden=true;}
 // Etapas: login → (código do app | cadastro do app) → painel. Eventos repetidos do Supabase (ex.: voltar para a aba) não reiniciam nada.
 let recuperando = /type=recovery/.test(location.hash);
 let etapa = 'inicio', iniciando = false, deNovo = false;
 sb.auth.onAuthStateChange((ev) => {
+  if (ev === 'SIGNED_OUT') limparPedidos();
   if (ev === 'PASSWORD_RECOVERY') { recuperando = true; setTimeout(iniciar, 0); }
   else if (ev === 'SIGNED_IN' && (etapa === 'inicio' || etapa === 'login')) setTimeout(iniciar, 0);
 });
 const esconder = () => ['formLogin', 'formNovaSenha', 'semAcesso', 'form2faNovo', 'form2fa'].forEach(id => $(id).hidden = true);
-function telaEntrada() { $('telaLogin').hidden = false; $('telaPainel').hidden = true; }
+function telaEntrada() { limparPedidos(); $('telaLogin').hidden = false; $('telaPainel').hidden = true; }
 function mostrarNovaSenha() { esconder(); telaEntrada(); $('formNovaSenha').hidden = false; etapa = 'novasenha'; }
 function semAcesso(email) { esconder(); telaEntrada(); $('semAcesso').hidden = false; $('saEmail').textContent = email; etapa = 'semacesso'; }
 
@@ -369,8 +396,77 @@ document.querySelectorAll('[data-sair-2fa]').forEach(a => a.addEventListener('cl
 document.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('[data-aba]').forEach(x => x.setAttribute('aria-selected', x === b));
   $('abaProdutos').hidden = b.dataset.aba !== 'produtos'; $('abaVisitas').hidden = b.dataset.aba !== 'visitas';
+  $('abaPedidos').hidden = b.dataset.aba !== 'pedidos';
   if (b.dataset.aba === 'visitas') carregarVisitas();
+  if (b.dataset.aba === 'pedidos') carregarPedidos();
 }));
+
+
+const pedRotulo = Object.freeze({aguardando_pagamento:'Aguardando pagamento',pendente:'Pagamento em análise',pago:'Pagamento aprovado',recusado:'Pagamento recusado',cancelado:'Cancelado',reembolsado:'Reembolsado',enviado:'Enviado',entregue:'Entregue',separando:'Em separação',pronto:'Pronto para retirada',retirado:'Retirado'});
+const pedPago = p => ['pago','enviado','entregue'].includes(p.status);
+const pedReais = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n));
+const pedEtapas = p => /retir/i.test(p.frete_desc || '') ? ['separando','pronto','retirado'] : ['separando','enviado','entregue'];
+
+function painelEncomenda(p){
+  const passos=pedEtapas(p), atual=pedPago(p)?(p.entrega_status||p.status):p.status;
+  const selecionado=passos.includes(atual)?atual:'';
+  const dt=new Date(p.criado_em);
+  const itens=(Array.isArray(p.itens)?p.itens:[]).map(i=>'<li>'+esc(i.qtd)+'× '+esc(i.nome)+(i.tam?' · Tam. '+esc(i.tam):'')+(i.marca?' · '+esc(i.marca):'')+'</li>').join('');
+  const exp=selecionado==='enviado'||selecionado==='entregue';
+  return '<article class="ped-card"><details><summary><span><b>'+esc(p.codigo)+'</b><small>'+esc(pedRotulo[atual]||atual)+' · '+esc(dt.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+'</small></span><strong>'+esc(pedReais(p.total))+'</strong></summary>'+
+    '<div class="ped-detalhes"><p><b>Cliente:</b> '+esc(p.cliente_nome||'Não informado')+'<br><b>Contato:</b> '+esc(p.cliente_contato||'Não informado')+'</p>'+
+    '<p><b>Entrega:</b> '+esc(p.frete_desc||'Não informada')+(p.endereco?'<br>'+esc(p.endereco):'')+(p.cep?'<br>CEP: '+esc(p.cep):'')+'</p>'+
+    '<p><b>Pagamento:</b> '+esc(pedPago(p)?'Aprovado':(pedRotulo[p.status]||p.status))+'</p><ul>'+itens+'</ul>'+
+    (pedPago(p)?('<form class="ped-editar" data-pedido-entrega="'+esc(p.id)+'" data-versao="'+esc(p.entrega_atualizada_em||'')+'">'+
+      '<label>Etapa da entrega<select name="etapa" required><option value="">Escolha a etapa</option>'+passos.map(x=>'<option value="'+x+'"'+(x===selecionado?' selected':'')+'>'+pedRotulo[x]+'</option>').join('')+'</select></label>'+
+      '<div class="ped-rastreio"'+(exp?'':' hidden')+'><label>Transportadora ou “Entrega local”<input name="transportadora" maxlength="50" value="'+esc(p.entrega_transportadora||'')+'" autocomplete="off"'+(exp?'':' disabled')+'></label>'+
+      '<label>Código de rastreio<input name="rastreio" maxlength="30" value="'+esc(p.entrega_rastreio||'')+'" autocomplete="off" autocapitalize="characters"'+(exp?'':' disabled')+'></label></div>'+
+      '<button class="btn cheio" type="submit">Salvar andamento</button><p role="status" class="ped-retorno"></p></form>'):'<p class="dica">A edição da entrega é liberada quando o pagamento for aprovado.</p>')+
+    '</div></details></article>';
+}
+async function carregarPedidos(reabrir='') {
+  const req=++pedRequest;
+  $('pedInfo').textContent='Carregando pedidos…';
+  $('pedPaginacao').hidden=true;
+  const {data,error}=await sb.rpc('demen_painel_pedidos',{p_busca:pedFiltro,p_pagina:pedPagina});
+  if (req!==pedRequest) return;
+  if(error){
+    $('pedLista').replaceChildren();
+    $('pedInfo').textContent=error.code==='42501'?'Entre com uma conta autorizada para gerenciar pedidos e confirme o código de segurança.':(error.code==='22023'?'Use apenas letras, números e hífen na busca.':'Não consegui carregar os pedidos. Tente atualizar.');
+    return;
+  }
+  const rows=Array.isArray(data)?data:[];
+  $('pedLista').innerHTML=rows.slice(0,20).map(painelEncomenda).join('');
+  $('pedInfo').textContent=rows.length?'Página '+(pedPagina+1):'Nenhum pedido encontrado.';
+  $('pedPaginacao').hidden=!pedPagina&&rows.length<=20;
+  $('pedAnterior').disabled=pedPagina===0;
+  $('pedProximo').disabled=rows.length<=20||pedPagina>=200;
+  if(/^\d+$/.test(reabrir)){const f=$('pedLista').querySelector('[data-pedido-entrega="'+reabrir+'"]');if(f){f.closest('details').open=true;f.querySelector('.ped-retorno').textContent='Andamento salvo.';}}
+}
+$('pedBusca').addEventListener('submit',e=>{e.preventDefault();pedFiltro=$('pedBuscaCod').value.trim();pedPagina=0;carregarPedidos();});
+$('pedAnterior').addEventListener('click',()=>{if(pedPagina>0){pedPagina--;carregarPedidos();}});
+$('pedProximo').addEventListener('click',()=>{if(pedPagina<200){pedPagina++;carregarPedidos();}});
+$('pedRecarregar').addEventListener('click',()=>carregarPedidos());
+$('pedLista').addEventListener('change',e=>{
+ const f=e.target.closest('[data-pedido-entrega]');
+ if(!f||e.target.name!=='etapa')return;
+ const on=['enviado','entregue'].includes(e.target.value);
+ f.querySelector('.ped-rastreio').hidden=!on;f.elements.transportadora.disabled=!on;f.elements.rastreio.disabled=!on;
+});
+$('pedLista').addEventListener('submit',async e=>{
+ const f=e.target.closest('[data-pedido-entrega]');if(!f)return;e.preventDefault();if(pedSalvando)return;
+ const id=f.dataset.pedidoEntrega, etapa=f.elements.etapa.value, t=f.elements.transportadora, c=f.elements.rastreio;
+ const m=f.querySelector('.ped-retorno'), b=f.querySelector('button[type="submit"]');
+ if(!/^\d+$/.test(id)||!etapa)return;
+ const enviar=['enviado','entregue'].includes(etapa), transportadora=enviar?t.value.trim():null, rastreio=enviar?c.value.toUpperCase().replace(/\s/g,''):null;
+ pedSalvando=true;b.disabled=true;m.textContent='Salvando…';
+ try{
+   const {error}=await sb.rpc('demen_painel_entrega',{p_id:id,p_status:etapa,p_transportadora:transportadora,p_rastreio:rastreio,p_versao:f.dataset.versao||null});
+   if(error){m.textContent=['22023','40001'].includes(error.code)?error.message:'Não consegui salvar. Confira o acesso e tente novamente.';return;}
+   await carregarPedidos(id);
+ }catch{m.textContent='Falha de conexão. Atualize a lista antes de tentar novamente.';}
+ finally{pedSalvando=false;b.disabled=false;}
+});
 
 /* ---------------- Produtos ---------------- */
 let PRODS = [];
