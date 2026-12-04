@@ -2361,6 +2361,12 @@ const INSTAGRAM = {
     return !!preco && Number(preco[1].replace(/\./g, '') + '.' + preco[2]) > 0;
   }
   const prioridadeVitrine = p => p.semEstoque ? 2 : temPrecoVitrine(p) ? 0 : 1;
+  const dataLoja = new Intl.DateTimeFormat('pt-BR', {timeZone: 'America/Recife'});
+  function diaMaisRecente() {
+    const ultima = PRODUTOS.reduce((d,p) => p.foto ? Math.max(d,p.criadoEm || 0) : d, 0);
+    return ultima ? dataLoja.format(ultima) : '';
+  }
+  const doLoteRecente = (p,dia) => !!(dia && p.criadoEm && dataLoja.format(p.criadoEm) === dia);
   function parcelamentoHTML(p, detalhe = false) {
     if (!LOJA.pagamentoOnline || !LOJA.pagamentos.credito.ativo || p.semEstoque || !temPrecoVitrine(p)) return '';
     return `<p class="parcelamento-preco"><b>Até 6x sem juros no cartão</b>${detalhe ? '<small>Consulte as parcelas disponíveis no checkout do Mercado Pago.</small>' : ''}</p>`;
@@ -2503,8 +2509,16 @@ const INSTAGRAM = {
       (filtro.cat === "Todas" || p.cat === filtro.cat) &&
       (filtro.tam === "Todos" || ((p.tam || []).includes(filtro.tam) && !p.esg.has(filtro.tam))) &&
       (!t || norm(`${p.nome} ${p.marca} ${p.cat} ${p.sub || ''}`).includes(t)));
-    if (filtro.ordem === 'relevancia') lista.sort((a, b) => prioridadeVitrine(a) - prioridadeVitrine(b));
-    else if (filtro.ordem === 'novidades') lista.sort((a, b) => (b.selo === 'novo') - (a.selo === 'novo'));
+    const dia = diaMaisRecente();
+    if (filtro.ordem === 'relevancia') {
+      const lote = p => doLoteRecente(p,dia);
+      lista.sort((a,b) => Number(lote(b)) - Number(lote(a)) ||
+        (lote(a) ? 0 : prioridadeVitrine(a) - prioridadeVitrine(b)));
+      filtro.limite = Math.max(filtro.limite, lista.filter(lote).length);
+    } else if (filtro.ordem === 'novidades') {
+      lista.sort((a,b) => (b.criadoEm || 0) - (a.criadoEm || 0) || (b.selo === 'novo') - (a.selo === 'novo'));
+      filtro.limite = Math.max(filtro.limite, lista.filter(p => doLoteRecente(p,dia)).length);
+    }
     else if (filtro.ordem === 'az') lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
     else if (filtro.ordem === 'marca') lista.sort((a, b) => a.marca.localeCompare(b.marca, 'pt') || a.nome.localeCompare(b.nome, 'pt'));
     $('contagem').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}` : '';
@@ -3460,7 +3474,11 @@ const INSTAGRAM = {
   /* ---------- Novidades (carrossel logo após o topo) ---------- */
   function renderNovidades() {
     const sec = $('novidades'); if (!sec) return;
-    const nov = PRODUTOS.filter(p => p.selo === 'novo' && p.foto).slice().reverse().slice(0, 12);  // mais recentes primeiro
+    const dia = diaMaisRecente();
+    const lote = PRODUTOS.filter(p => p.foto && doLoteRecente(p,dia));
+    const anteriores = PRODUTOS.filter(p => p.selo === 'novo' && p.foto && !doLoteRecente(p,dia));
+    const complemento = dia ? anteriores.sort((a,b) => (b.criadoEm || 0) - (a.criadoEm || 0)) : anteriores.reverse();
+    const nov = [...lote, ...complemento.slice(0, Math.max(0, 12 - lote.length))];
     sec.hidden = nov.length < 3; if (sec.hidden) return;
     $('novTrilho').innerHTML = nov.map(p => `<button class="nov-card" data-abrir="${p.id}"><div class="foto">${seloHTML(p)}${foto(p.foto, p.nome, '')}</div><small>${esc(p.marca)}</small><b>${esc(p.nome)}</b><span>${esc(p.preco || 'Consulte o preço')}</span></button>`).join('');
   }
@@ -3736,7 +3754,7 @@ const INSTAGRAM = {
   async function carregarBanco() {
     const c = window.SUPABASE_CONFIG; if (!c || !c.url || LOJA.planilha) return;
     try {
-      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr,cor,grupo_cor&order=ordem.asc,criado_em.desc',
+      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr,cor,grupo_cor,criado_em&order=ordem.asc,criado_em.desc',
         { headers: { apikey: c.chave }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const lista = await r.json();
@@ -3744,6 +3762,7 @@ const INSTAGRAM = {
       const novos = lista.map(p => ({
         id: String(p.id || '').replace(/[^a-z0-9-]/g, ''), nome: limpar(p.nome), marca: limpar(p.marca), cat: limpar(p.cat) || 'Outros', sub: limpar(p.sub), preco: limpar(p.preco),
         cor: String(p.cor || "").trim(), grupoCor: String(p.grupo_cor || "").trim(),
+        criadoEm: Date.parse(p.criado_em) || 0,
         tam: (p.tam || []).map(limpar).filter(Boolean), foto: caminhoFoto(limpar(p.foto)), foto2: caminhoFoto(limpar(p.foto2)),
         fotos: (p.fotos || []).map(x => caminhoFoto(limpar(x))).filter(Boolean),
         selo: p.selo === 'ultimas' ? 'ultimas' : p.selo === 'novo' ? 'novo' : '', desc: String(p.descr || '').replace(/[<>]/g, '').trim(),
