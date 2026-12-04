@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://ycoazbopchjxbmgxnqey.supabase.co; form-action 'none'; base-uri 'none'">
+<title>Acompanhar pedido | DE MEN</title><style>
+:root{color-scheme:dark;--f:#111111;--p:#191919;--txt:#f6f3ed;--dim:#c0b9ae;--line:#4d473e;--gold:#e8c998}
+*{box-sizing:border-box}
+body{margin:0;background:var(--f);color:var(--txt);font:16px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(100% - 2rem,640px);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:1.2rem 0;border-bottom:1px solid var(--line)}
+header img{width:70px;height:36px;object-fit:contain}main{padding:clamp(2.5rem,8vw,5rem) 0 1rem}
+h1,h2{font:500 2.3rem/1.12 Georgia,serif;margin:0 0 .6rem}h1{font-size:clamp(2.35rem,8vw,3.5rem)}
+h2{font-size:1.68rem}p{margin:.35rem 0 .8rem}a{color:var(--gold);text-underline-offset:.22em}.muted{color:var(--dim)}
+.eyebrow{letter-spacing:.15em;text-transform:uppercase;font-size:.72rem;color:var(--gold);font-weight:700}
+form,article{margin:1.3rem 0;border:1px solid var(--line);border-radius:14px;padding:1rem;background:var(--p)}
+label{display:block;margin-bottom:.4rem}input,button{min-height:45px;border-radius:8px;font:inherit}
+input{display:block;width:100%;padding:.7rem .85rem;border:1px solid var(--line);background:var(--f);text-transform:uppercase;color:var(--txt)}
+button{padding:.65rem 1rem;border:0;background:var(--gold);color:#16110b;font-weight:700;cursor:pointer}
+button:disabled{cursor:wait;opacity:.65}.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+ol{padding-left:1.5rem;margin:1rem 0 1.4rem}ol li{padding:.25rem .2rem}.passou{color:var(--dim)}.agora{color:var(--gold);font-weight:bold}
+#retorno{overflow-wrap:anywhere}#retorno:empty{display:none}footer{padding:1rem 0 3rem;color:var(--dim)}
+@media(max-width:440px){.controls{grid-template-columns:1fr}.controls button{width:100%}}
+</style></head>
+<body>
+<header><a href="/" aria-label="Página inicial da DE MEN"><img src="/img/logo-branco.png" alt="DE MEN"></a><a href="/">Voltar à loja</a></header>
+<main>
+  <p class="eyebrow">DE MEN • Meus pedidos</p>
+  <h1>Acompanhar pedido</h1>
+  <p class="muted">Consulte o pagamento, a separação e a entrega das suas peças usando o código do pedido que começa com DM.</p>
+  <form id="busca">
+    <label for="codigo">Código do pedido</label>
+    <div class="controls"><input id="codigo" required maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ex.: DM261201-AB12C"><button id="consultar">Acompanhar</button></div>
+  </form>
+  <p id="estado" role="status" aria-live="polite"></p>
+  <article id="retorno" hidden aria-label="Detalhes do pedido"></article>
+</main>
+<footer>Já tem o código da transportadora? <a href="/#rastreio">Consultar uma encomenda enviada</a>.</footer>
+<script>
+'use strict';
+const by=id=>document.getElementById(id), ret=by('retorno'), estado=by('estado'), botao=by('consultar');
+const valid=/^DM[0-9]{6}-(?:[A-F0-9]{5}|[A-F0-9]{24})$/;
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const textos={aguardando_pagamento:'Aguardando pagamento',pendente:'Pagamento em análise',pago:'Pagamento aprovado',recusado:'Pagamento recusado',cancelado:'Pedido cancelado',reembolsado:'Pedido reembolsado',separando:'Em separação',pronto:'Pronto para retirada',retirado:'Retirado',enviado:'Enviado',entregue:'Entregue'};
+const falhas=['recusado','cancelado','reembolsado'];
+const pai=(tag,txt,root=ret)=>{const el=document.createElement(tag);el.textContent=txt;root.append(el);return el;};
+const assinatura=()=>{ret.hidden=true;ret.replaceChildren();};
+function render(p){
+  ret.replaceChildren();ret.hidden=false;
+  const pago=['pago','enviado','entregue'].includes(p.status);
+  const etapa=pago&&Object.hasOwn(textos,p.entrega_status)?p.entrega_status:p.status;
+  const timeline=['aguardando_pagamento','pago','separando',p.retirada?'pronto':'enviado',p.retirada?'retirado':'entregue'];
+  pai('h2',Object.hasOwn(textos,etapa)?textos[etapa]:'Pedido recebido');
+  pai('p','Pedido '+p.codigo).className='muted';
+  if(!falhas.includes(p.status)){
+    const ol=pai('ol','');const atual=Math.max(0,timeline.indexOf(etapa));
+    timeline.forEach((k,i)=>{const x=pai('li',i===0?'Pedido recebido':textos[k],ol);if(i<atual)x.className='passou';if(i===atual){x.className='agora';x.setAttribute('aria-current','step');}});
+  }
+  const show=pago&&!p.retirada&&['enviado','entregue'].includes(etapa);
+  if(show&&(p.transportadora||p.codigo_rastreio)){
+    pai('h3','Rastreio da entrega');
+    if(p.transportadora)pai('p',String(p.transportadora));
+    const c=String(p.codigo_rastreio||'');
+    if(/^[A-Z0-9]{8,30}$/.test(c)){
+      pai('p','Código de rastreio: '+c);
+      const a=pai('a','Consultar transportadora');a.href='https://www.melhorrastreio.com.br/rastreio/'+encodeURIComponent(c);a.target='_blank';a.rel='noopener noreferrer';
+    }
+  }
+  if(Array.isArray(p.itens)&&p.itens.length){
+    pai('h3','Itens do pedido');const ul=pai('ul','');
+    for(const i of p.itens)pai('li',String(i.qtd)+'× '+String(i.nome||'Peça')+(i.tam?' · tamanho '+i.tam:''),ul);
+  }
+  if(p.total!=null&&Number.isFinite(Number(p.total)))pai('p','Total: '+brl.format(Number(p.total)));
+}
+by('busca').addEventListener('submit',async e=>{
+  e.preventDefault();if(botao.disabled)return;assinatura();
+  const c=by('codigo').value.trim().toUpperCase().replace(/\s/g,'');
+  if(!valid.test(c)){estado.textContent='Confira o código do pedido. Ele começa com DM.';by('codigo').focus();return;}
+  botao.disabled=true;estado.textContent='Consultando pedido…';
+  try{
+    const res=await fetch('https://ycoazbopchjxbmgxnqey.supabase.co/functions/v1/acompanhar-pedido',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo:c}),cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(res.status===404){estado.textContent='Pedido não encontrado. Confira o código ou fale com a loja.';return;}
+    if(res.status===429){estado.textContent='Muitas consultas. Aguarde um minuto e tente de novo.';return;}
+    if(!res.ok)throw Error();
+    const p=await res.json();if(p.codigo!==c)throw Error();estado.textContent='';render(p);
+  }catch{estado.textContent='Não consegui consultar o pedido agora. Tente novamente em instantes.';}
+  finally{botao.disabled=false;}
+});
+</script></body></html>
