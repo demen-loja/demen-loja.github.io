@@ -223,6 +223,12 @@
   .card h3{font-size:1.35rem}
   .card .preco{color:var(--texto2);font-size:.92rem}
   .parcelamento-preco{color:var(--texto2);font-size:.75rem;line-height:1.35;margin:.1rem 0 .5rem}
+  .pix-desconto{color:var(--texto2);font-size:.82rem;line-height:1.4;margin:.22rem 0 .55rem}
+  .pix-desconto b{font-weight:700}
+  .pp-info .pix-desconto{font-size:.91rem}
+  .ck-pix-aviso{padding:.75rem .85rem;border:1px solid var(--linha);border-radius:6px;line-height:1.45;font-size:.86rem;color:var(--texto2)}
+  .ck-pix-aviso b{display:block}
+  .ck-pix-aviso button{margin-top:.3rem}
   .parcelamento-preco b{font-weight:650}
   .pp-info .parcelamento-preco{font-size:.86rem}
   .parcelamento-preco small{display:block;font-size:.74rem;margin-top:.15rem}
@@ -1257,6 +1263,14 @@
   .pp-cores button:hover{opacity:1}
   .pp-cores button.atual{border-color:var(--areia);opacity:1;cursor:default}
   .pp-cores img{width:100%;height:100%;object-fit:cover}
+  .produto-cores{margin:.35rem 0 .55rem}
+  .produto-cores small{display:block;color:var(--texto2);font-size:.76rem;margin-bottom:.3rem;line-height:1.35}
+  .produto-cores .cor-opcoes{display:flex;gap:.35rem;flex-wrap:wrap}
+  .produto-cores .cor-opcao{min-height:36px;padding:.28rem .45rem;border:1px solid var(--linha);background:transparent;color:inherit;border-radius:4px;font:inherit;font-size:.76rem;cursor:pointer;line-height:1.15;text-align:left}
+  .produto-cores .cor-opcao:hover,.produto-cores .cor-opcao[aria-current="true"]{border-color:var(--areia);text-decoration:underline;text-underline-offset:.16em}
+  .produto-cores .cor-opcao[aria-current="true"]{font-weight:700;cursor:default}
+  .produto-cores .cor-opcao:focus-visible{outline:2px solid var(--areia);outline-offset:2px}
+  .pp-info .produto-cores .cor-opcao{min-height:44px;padding:.4rem .65rem;font-size:.84rem}
 
   /* ===== Como chegar (localização atual) e rastrear pedido ===== */
   .chegar-acoes,.rastreio-form{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.45rem}
@@ -1381,7 +1395,7 @@ const LOJA = {
   // Bandeiras de cartão mostradas no site (confirme com a maquininha da loja): visa, mastercard, elo, amex, hipercard, diners
   bandeiras: ["visa", "mastercard", "elo", "amex", "hipercard"],
   pagamentos: {
-    pix:      { ativo:true, desconto:"" },        // ex.: "5%" → mostra "5% de desconto no Pix". Vazio = sem desconto anunciado
+    pix:      { ativo:true, desconto:"10%" },     // condição no pedido pelo WhatsApp; preço online não muda
     credito:  { ativo:true, parcelas:0, semJuros:true, parcelaMinima:"" }, // parcelas: ex.: 3 → "até 3x sem juros". 0 = "parcelado (condições no WhatsApp)"
     debito:   { ativo:true },
     dinheiro: { ativo:true }                        // só para quem retira na loja ou recebe em Sertânia
@@ -1399,7 +1413,7 @@ const LOJA = {
 // Textos de pagamento montados a partir de LOJA.pagamentos (usados no site todo)
 (() => {
   const pg = LOJA.pagamentos || {}, c = pg.credito || {}, partes = [];
-  if (pg.pix && pg.pix.ativo) partes.push('Pix' + (pg.pix.desconto ? ` (${pg.pix.desconto} de desconto)` : ''));
+  if (pg.pix && pg.pix.ativo) partes.push('Pix' + (pg.pix.desconto ? ` (${pg.pix.desconto} de desconto via WhatsApp)` : ''));
   if (c.ativo) partes.push(c.parcelas > 1 ? `cartão de crédito em até ${c.parcelas}x${c.semJuros ? ' sem juros' : ''} ou à vista` : 'cartão de crédito à vista ou parcelado');
   if (pg.debito && pg.debito.ativo) partes.push('débito');
   if (pg.dinheiro && pg.dinheiro.ativo) partes.push('dinheiro na loja');
@@ -2059,6 +2073,7 @@ const INSTAGRAM = {
         <section class="ck-sec" data-p="3">
           <div class="ck-sec-topo"><i class="ck-num">3</i><h3>Pagamento</h3></div>
           <div class="ck-form">
+            <p class="ck-pix-aviso" id="ckPixAviso" hidden><b>10% de desconto no Pix</b><span>Para usar o desconto, escolha Pix no pedido pelo WhatsApp. No Mercado Pago, vale o total mostrado na seção de pagamento.</span><br><button class="ck-link" type="button" id="ckUsarPix">Escolher Pix pelo WhatsApp</button></p>
             <div class="op-lista ck-pag">
               <label id="ckOpOnline"><input type="radio" name="modoPag" value="online" checked><span><b>Pagar agora, online</b><em id="ckOnlineDesc">Pix (aprovação na hora) ou cartão de crédito, no ambiente seguro do Mercado Pago</em><span class="ck-band"><i>Pix</i><i>Visa</i><i>Master</i><i>Elo</i><i>Amex</i></span></span><span class="preco-op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></label>
               <label id="ckOpZap"><input type="radio" name="modoPag" value="zap"><span><b>Combinar pelo WhatsApp</b><em>A loja confirma estoque e valores e você paga depois: Pix, cartão ou dinheiro na retirada</em></span><span class="preco-op"><svg class="ck-zapic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></span></label>
@@ -2342,6 +2357,42 @@ const INSTAGRAM = {
     if (!LOJA.pagamentoOnline || !LOJA.pagamentos.credito.ativo || p.semEstoque || !temPrecoVitrine(p)) return '';
     return `<p class="parcelamento-preco"><b>Até 6x sem juros no cartão</b>${detalhe ? '<small>Consulte as parcelas disponíveis no checkout do Mercado Pago.</small>' : ''}</p>`;
   }
+  /* ---------- Cores (e versões) do mesmo modelo ---------- */
+  const escVitrine = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  function gruposCor() { return [
+    ["Regata Logo Preta", "Regata Logo Marinho", "Regata Logo Branca"],
+    ["Camiseta Algodão Egípcio Preta", "Camiseta Algodão Egípcio Marrom"],
+    ["Boné Pica-pau Off-white", "Boné Pica-pau Marrom"],
+    ["Boné CK Bordado Marrom", "Boné Logo Tom sobre Tom Preto"],
+    ["Mochila Adicolor Preta", "Mochila Adicolor Azul com Estojo"],
+    ["Chinelo Listrado Areia", "Chinelo Preto e Cinza"],
+    ["Boné Cinza", "Boné Preto", "Boné Caqui", "Boné Off-white", "Boné Ferrugem"],
+    ["Perfume Reserva Preto 100 ml", "Perfume Reserva Areia 100 ml", "Perfume Reserva Sépia 100 ml"]
+  ]; }
+  function coresHTML(p, card = false) {
+    if (p.cor) {
+      const itens = p.grupoCor
+        ? [p, ...PRODUTOS.filter(x => x.id !== p.id && x.cor && x.grupoCor === p.grupoCor && slug(x.marca) === slug(p.marca) && !x.semEstoque && slug(x.cor) !== slug(p.cor))]
+        : [p];
+      const titulo = '<small>' + (itens.length > 1 ? 'Escolher cor' : 'Cor: <b>' + escVitrine(p.cor) + '</b>') + '</small>';
+      if (itens.length === 1) return '<div class="produto-cores">' + titulo + '</div>';
+      return '<div class="produto-cores">' + titulo + '<div class="cor-opcoes" role="group" aria-label="Cores de ' + escVitrine(p.nome) + '">' +
+        itens.map(x => '<button type="button" class="cor-opcao" ' + (x === p ? 'aria-current="true"' : 'data-abrir="' + escVitrine(x.id) + '"') + '>' + escVitrine(x.cor) + '</button>').join('') +
+        '</div></div>';
+    }
+    if (card) return '';
+    const g = gruposCor().find(gr => gr.includes(p.nome)); if (!g) return '';
+    const itens = g.map(n => PRODUTOS.find(x => x.nome === n && x.foto)).filter(Boolean); if (itens.length < 2) return '';
+    const rot = p.cat === 'Perfumes' ? 'Outras fragrâncias' : 'Outras cores';
+    return `<div class="pp-cores"><small>${rot}</small><div>${itens.map(x => x === p
+      ? `<button class="atual" aria-current="true" title="${escVitrine(x.nome)}" aria-label="${escVitrine(x.nome)} (este)"><img src="${escVitrine(x.foto)}" alt=""></button>`
+      : `<button data-abrir="${x.id}" title="${escVitrine(x.nome)}" aria-label="Ver ${escVitrine(x.nome)}"><img src="${escVitrine(x.foto)}" alt=""></button>`).join('')}</div></div>`;
+  }
+  function pixDescontoHTML(p) {
+    const pix = LOJA.pagamentos.pix;
+    if (!pix?.ativo || !pix.desconto || p.semEstoque) return '';
+    return '<p class="pix-desconto"><b>' + escVitrine(pix.desconto) + ' de desconto no Pix</b> pelo WhatsApp</p>';
+  }
   function cardHTML(p){
     const consultar = !p.semEstoque && !temPrecoVitrine(p);
     const consultaUrl = consultar ? zap(`Olá, DE men! Qual o preço e a disponibilidade de ${p.nome} (${p.marca})?`) : '';
@@ -2358,6 +2409,8 @@ const INSTAGRAM = {
           <h3><a href="${PAGINAS_PRODUTO.has(p.id) ? `/produto/${p.id}.html` : `#p/${p.id}`}" data-abrir="${p.id}">${p.nome}</a></h3>
           <div class="preco">${temPrecoVitrine(p) ? p.preco : "Consulte o preço"}</div>
           ${parcelamentoHTML(p)}
+          ${pixDescontoHTML(p)}
+          ${coresHTML(p, true)}
           ${p.tam.length ? `<div class="tams">${p.tam.map(x => `<span${p.esg.has(x) ? ' class="esg" title="Esgotado"' : ''}>${x}</span>`).join('')}</div>` : '<div class="tams"></div>'}
           <div class="card-acoes">${acoes}</div>
         </div>
@@ -2771,14 +2824,14 @@ const INSTAGRAM = {
     const k = p.id + '|' + (tam || '');
     const it = sacola.find(i => i.k === k);
     if (it) it.qtd += qtd;
-    else sacola.push({ k, id: p.id, nome: p.nome, marca: p.marca, foto: p.foto || '', tam: tam || '', qtd });
+    else sacola.push({ k, id: p.id, nome: p.nome, marca: p.marca, foto: p.foto || '', cor: p.cor || '', tam: tam || '', qtd });
     salvarSacola();
     document.querySelectorAll('.contador').forEach(c => { c.classList.remove('pulo'); void c.offsetWidth; c.classList.add('pulo'); });
     if (!silencioso) aviso(`${p.nome}${tam ? ' (' + tam + ')' : ''} foi para a sacola`, true);
     rastrear('sacola', p.id);
   }
   function mensagemPedido() {
-    const linhas = sacola.map((i, n) => `${n + 1}. ${i.qtd}x ${i.nome} (${i.marca})${i.tam ? ' — tam. ' + i.tam : ' — tamanho a combinar'}`);
+    const linhas = sacola.map((i, n) => `${n + 1}. ${i.qtd}x ${i.nome} (${i.marca})${i.cor ? ' — cor ' + i.cor : ''}${i.tam ? ' — tam. ' + i.tam : ' — tamanho a combinar'}`);
     const nome = $('sacNome').value.trim();
     const fr = freteAtual(), pg = pagamentoAtual();
     const entrega = fr ? fr.nome : '';
@@ -2803,7 +2856,7 @@ const INSTAGRAM = {
         <div class="mini" data-abrir="${esc(i.id)}" style="cursor:pointer">${i.foto ? `<img src="${esc(i.foto)}" alt="">` : 'sem foto'}</div>
         <div>
           <small>${esc(i.marca)}</small><b>${esc(i.nome)}</b>
-          <div class="det">${i.tam ? 'Tamanho ' + esc(i.tam) : 'Tamanho a combinar'}</div>
+          <div class="det">${i.tam ? 'Tamanho ' + esc(i.tam) : 'Tamanho a combinar'}${i.cor ? ' · Cor: ' + esc(i.cor) : ''}</div>
           <div class="preco-s">${precoItem(i) == null ? 'Preço no WhatsApp' : dinheiro(precoItem(i))}</div>
           <div class="qtd"><button data-menos="${esc(i.k)}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button data-mais="${esc(i.k)}" aria-label="Aumentar">+</button></div>
         </div>
@@ -3068,7 +3121,7 @@ const INSTAGRAM = {
 
   function ckPintarResumo() {
     if (!$('ckItens')) return;
-    $('ckItens').innerHTML = sacola.map(i => `<div class="ck-item"><div class="mini">${i.foto ? `<img src="${esc(i.foto)}" alt="" loading="lazy">` : ''}<i>${i.qtd}</i></div><div><small>${esc(i.marca)}</small>${esc(i.nome)}<span>${i.tam ? 'Tam. ' + esc(i.tam) : 'Tamanho a combinar'}</span></div><b>${precoItem(i) == null ? '—' : dinheiro(precoItem(i) * i.qtd)}</b></div>`).join('');
+    $('ckItens').innerHTML = sacola.map(i => `<div class="ck-item"><div class="mini">${i.foto ? `<img src="${esc(i.foto)}" alt="" loading="lazy">` : ''}<i>${i.qtd}</i></div><div><small>${esc(i.marca)}</small>${esc(i.nome)}<span>${i.tam ? 'Tam. ' + esc(i.tam) : 'Tamanho a combinar'}${i.cor ? ' · Cor: ' + esc(i.cor) : ''}</span></div><b>${precoItem(i) == null ? '—' : dinheiro(precoItem(i) * i.qtd)}</b></div>`).join('');
   }
   function ckPintarPagamento() {
     const E = ckEstado || {};
@@ -3080,6 +3133,8 @@ const INSTAGRAM = {
     if (motivo && rOn.checked) rZap.checked = true;
     if (!motivo && !ckPagManual) rOn.checked = true;
     const zapModo = rZap.checked;
+    $('ckPixAviso').hidden = !sacola.length || !PG.pix?.ativo || !PG.pix.desconto;
+    $('ckUsarPix').hidden = zapModo && !!document.querySelector('input[name="pagamento"][value="pix"]:checked');
     $('ckZapOpcoes').hidden = !zapModo;
     $('sacPagar').hidden = zapModo; $('sacEnviar').hidden = !zapModo;
     $('sacPagar').disabled = !E.online;
@@ -3087,6 +3142,13 @@ const INSTAGRAM = {
     $('sacPagarInfo').textContent = zapModo ? 'Abrimos o WhatsApp com o pedido pronto: é só tocar em enviar.' : '';
   }
   var ckPagManual = false;
+  $('ckUsarPix').addEventListener('click', () => {
+    const pedidoZap = $('ckOpZap').querySelector('input');
+    const pix = document.querySelector('input[name="pagamento"][value="pix"]');
+    if (!pix) return;
+    ckPagManual = true; pedidoZap.checked = true; pix.checked = true;
+    atualizarOpcoes(); pix.focus();
+  });
   document.querySelectorAll('input[name="modoPag"]').forEach(r => r.addEventListener('change', () => { ckPagManual = true; ckPintarPagamento(); rastrear('checkout', 'pag-' + r.value); }));
 
   function abrirCheckout() {
@@ -3217,7 +3279,7 @@ const INSTAGRAM = {
   let ppAtual = null, ppTam = null;
   function atualizarZapPP() {
     const p = ppAtual; if (!p) return;
-    const peca = `${p.nome} (${p.marca})${ppTam ? ', tamanho ' + ppTam : ''}`;
+    const peca = `${p.nome} (${p.marca})${p.cor ? ', cor ' + p.cor : ''}${ppTam ? ', tamanho ' + ppTam : ''}`;
     $('ppZap').href = zap(temPrecoVitrine(p) || p.semEstoque
       ? `Olá, DE men! Quero: ${peca}. Tem disponível?`
       : `Olá, DE men! Qual o preço e a disponibilidade de ${peca}?`);
@@ -3225,7 +3287,7 @@ const INSTAGRAM = {
   }
   function pagLinha() {
     const pg = LOJA.pagamentos || {}, c = pg.credito || {}, it = [];
-    if (pg.pix && pg.pix.ativo) it.push(`${SVG.pix}Pix${pg.pix.desconto ? ' com ' + esc(pg.pix.desconto) + ' off' : ' à vista'}`);
+    if (pg.pix && pg.pix.ativo) it.push(`${SVG.pix}Pix à vista`);
     if (c.ativo) it.push(`${SVG.cartao}${c.parcelas > 1 ? `Até ${c.parcelas}x${c.semJuros ? ' sem juros' : ''}` : 'Cartão à vista ou parcelado'}`);
     if (pg.debito && pg.debito.ativo) it.push(`${SVG.cartao}Débito`);
     return it.length ? `<div class="pp-pagamento">${it.map(x => `<span>${x}</span>`).join('')}</div>` : '';
@@ -3250,6 +3312,7 @@ const INSTAGRAM = {
           <div class="pp-titulo-linha"><h2 class="pp-nome">${esc(p.nome)}</h2><button class="btn-compartilhar" id="ppCompartilhar" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button></div>
           <div class="preco">${esc(temPrecoVitrine(p) ? p.preco : 'Consulte o preço no WhatsApp')}</div>
           ${parcelamentoHTML(p, true)}
+          ${pixDescontoHTML(p)}
           ${coresHTML(p)}
           ${temPrecoVitrine(p) && !p.semEstoque ? pagLinha() : ''}
           <p class="desc">${esc(p.desc || descPadrao(p))}</p>
@@ -3411,25 +3474,6 @@ const INSTAGRAM = {
     const ab = e.target.closest('[data-faixa]'); if (ab) { renderPresentes(Number(ab.dataset.faixa)); return; }
     const st = e.target.closest('[data-pres-seta]'); if (st) { const tr = $('presentesTrilho'); tr.scrollBy({ left: Number(st.dataset.presSeta) * tr.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   });
-  /* ---------- Cores (e versões) do mesmo modelo ---------- */
-  function gruposCor() { return [
-    ["Regata Logo Preta", "Regata Logo Marinho", "Regata Logo Branca"],
-    ["Camiseta Algodão Egípcio Preta", "Camiseta Algodão Egípcio Marrom"],
-    ["Boné Pica-pau Off-white", "Boné Pica-pau Marrom"],
-    ["Boné CK Bordado Marrom", "Boné Logo Tom sobre Tom Preto"],
-    ["Mochila Adicolor Preta", "Mochila Adicolor Azul com Estojo"],
-    ["Chinelo Listrado Areia", "Chinelo Preto e Cinza"],
-    ["Boné Cinza", "Boné Preto", "Boné Caqui", "Boné Off-white", "Boné Ferrugem"],
-    ["Perfume Reserva Preto 100 ml", "Perfume Reserva Areia 100 ml", "Perfume Reserva Sépia 100 ml"]
-  ]; }
-  function coresHTML(p) {
-    const g = gruposCor().find(gr => gr.includes(p.nome)); if (!g) return '';
-    const itens = g.map(n => PRODUTOS.find(x => x.nome === n && x.foto)).filter(Boolean); if (itens.length < 2) return '';
-    const rot = p.cat === 'Perfumes' ? 'Outras fragrâncias' : 'Outras cores';
-    return `<div class="pp-cores"><small>${rot}</small><div>${itens.map(x => x === p
-      ? `<button class="atual" aria-current="true" title="${esc(x.nome)}" aria-label="${esc(x.nome)} (este)"><img src="${esc(x.foto)}" alt=""></button>`
-      : `<button data-abrir="${x.id}" title="${esc(x.nome)}" aria-label="Ver ${esc(x.nome)}"><img src="${esc(x.foto)}" alt=""></button>`).join('')}</div></div>`;
-  }
   document.addEventListener('click', e => { const s = e.target.closest('[data-nov]'); if (!s) return; const tr = $('novTrilho'); tr.scrollBy({ left: Number(s.dataset.nov) * tr.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
 
   /* ---------- 9. A loja por dentro ---------- */
@@ -3533,7 +3577,12 @@ const INSTAGRAM = {
     const t = e.target;
     if (t.closest('.fav')) return;                                   // coração do site de teste
     const ab = t.closest('[data-abrir]');
-    if (ab) { e.preventDefault(); if (sac.classList.contains('aberto')) fechar(sac); abrirProduto(ab.dataset.abrir); return; }
+    if (ab) {
+      e.preventDefault(); if (sac.classList.contains('aberto')) fechar(sac);
+      abrirProduto(ab.dataset.abrir);
+      if (ab.classList.contains('cor-opcao')) setTimeout(() => pp.querySelector('.cor-opcao[aria-current="true"]')?.focus({ preventScroll:true }), 400);
+      return;
+    }
     const ad = t.closest('[data-add]');
     if (ad) {
       const p = porId(ad.dataset.add); if (!p) return;
@@ -3665,13 +3714,14 @@ const INSTAGRAM = {
   async function carregarBanco() {
     const c = window.SUPABASE_CONFIG; if (!c || !c.url || LOJA.planilha) return;
     try {
-      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr&order=ordem.asc,criado_em.desc',
+      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr,cor,grupo_cor&order=ordem.asc,criado_em.desc',
         { headers: { apikey: c.chave }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const lista = await r.json();
       if (!Array.isArray(lista)) return;
       const novos = lista.map(p => ({
         id: String(p.id || '').replace(/[^a-z0-9-]/g, ''), nome: limpar(p.nome), marca: limpar(p.marca), cat: limpar(p.cat) || 'Outros', sub: limpar(p.sub), preco: limpar(p.preco),
+        cor: String(p.cor || "").trim(), grupoCor: String(p.grupo_cor || "").trim(),
         tam: (p.tam || []).map(limpar).filter(Boolean), foto: caminhoFoto(limpar(p.foto)), foto2: caminhoFoto(limpar(p.foto2)),
         fotos: (p.fotos || []).map(x => caminhoFoto(limpar(x))).filter(Boolean),
         selo: p.selo === 'ultimas' ? 'ultimas' : p.selo === 'novo' ? 'novo' : '', desc: String(p.descr || '').replace(/[<>]/g, '').trim(),
