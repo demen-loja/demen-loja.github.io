@@ -2289,6 +2289,19 @@ const INSTAGRAM = {
 
 <script>
   const zap = (msg) => `https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(msg)}`;
+  function consultarPrecoZap(p, tamanho) {
+    const peca = `${p.nome} (${p.marca})${p.cor ? ', cor ' + p.cor : ''}${tamanho ? ', tamanho ' + tamanho : ''}`;
+    const linkPeca = 'https://demen.com.br/#p/' + encodeURIComponent(p.id);
+    let linkFoto = '';
+    for (const foto of [p.foto, p.foto2, ...(p.fotos || [])]) {
+      if (!foto) continue;
+      try {
+        const url = new URL(foto, 'https://demen.com.br/');
+        if (url.protocol === 'https:' && !url.username && !url.password) { linkFoto = url.href; break; }
+      } catch { /* Se a URL não for válida, tenta a próxima foto. */ }
+    }
+    return zap(`Olá, DE men! Qual o preço e a disponibilidade de ${peca}?\n\nVer a peça: ${linkPeca}${linkFoto ? '\nFoto da peça: ' + linkFoto : ''}`);
+  }
   const msgPadrao = "Olá, DE men! Vim pelo site e gostaria de mais informações.";
   const $ = id => document.getElementById(id);
 
@@ -2413,7 +2426,7 @@ const INSTAGRAM = {
   }
   function cardHTML(p){
     const consultar = !p.semEstoque && !temPrecoVitrine(p);
-    const consultaUrl = consultar ? zap(`Olá, DE men! Qual o preço e a disponibilidade de ${p.nome} (${p.marca})?`) : '';
+    const consultaUrl = consultar ? consultarPrecoZap(p) : '';
     const acoes = consultar
       ? `<a class="btn consultar" href="${consultaUrl}" target="_blank" rel="noopener">Consultar no WhatsApp</a>`
       : p.semEstoque
@@ -3315,9 +3328,9 @@ const INSTAGRAM = {
   function atualizarZapPP() {
     const p = ppAtual; if (!p) return;
     const peca = `${p.nome} (${p.marca})${p.cor ? ', cor ' + p.cor : ''}${ppTam ? ', tamanho ' + ppTam : ''}`;
-    $('ppZap').href = zap(temPrecoVitrine(p) || p.semEstoque
-      ? `Olá, DE men! Quero: ${peca}. Tem disponível?`
-      : `Olá, DE men! Qual o preço e a disponibilidade de ${peca}?`);
+    $('ppZap').href = temPrecoVitrine(p) || p.semEstoque
+      ? zap(`Olá, DE men! Quero: ${peca}. Tem disponível?`)
+      : consultarPrecoZap(p, ppTam);
     if ($('ppZap2')) $('ppZap2').href = $('ppZap').href;
   }
   function pagLinha() {
