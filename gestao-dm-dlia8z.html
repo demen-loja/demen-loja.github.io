@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://cdn.jsdelivr.net; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://cdn.jsdelivr.net https://calvinklein.vteximg.com.br https://calvinklein.vtexassets.com https://lojausereserva.vteximg.com.br https://lojausereserva.vtexassets.com; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Painel DE men</title>
 <link rel="preload" as="image" href="img/logo-branco.png">
 <link rel="icon" href="img/logo-ig.jpg">
@@ -91,6 +91,15 @@
   .editor .rodape{position:fixed;bottom:0;right:0;width:min(620px,100%);background:var(--grafite);border-top:1px solid var(--linha);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;gap:.6rem;z-index:3}
   .editor .rodape .btn.cheio{flex:1}
   .duas{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .importar-marca{border:1px solid #4d4240;border-radius:8px;padding:.65rem .75rem;margin:0 0 1rem}
+  .importar-marca summary{cursor:pointer;font-weight:600}
+  .importar-marca .importar-link{margin-top:.6rem}
+  .importar-marca .importar-link button{margin-top:.45rem}
+  .importar-marca .fotos{margin:.6rem 0}
+  .importar-marca .foto-opcao{border:1px solid #4d4240;border-radius:6px;padding:.25rem;display:grid;justify-items:center;gap:.3rem;cursor:pointer;font-size:.8rem}
+  .importar-marca .foto-opcao img{width:100%;height:122px;object-fit:contain;background:#fff;border-radius:4px}
+  .importar-marca .foto-opcao input{width:18px;height:18px}
+  .importar-marca [hidden]{display:none}
   .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:.4rem}
   .foto-slot{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--linha)}
   .foto-slot img{width:100%;height:100%;object-fit:cover}
@@ -245,6 +254,22 @@
     <div class="fotos" id="edFotos"></div>
     <p class="dica" style="margin:0 0 1rem">Pode tirar a foto na hora pelo celular. O site deixa a foto leve sozinho. Use as setas para mudar a ordem.</p>
     <input type="file" id="edArquivo" accept="image/*" multiple hidden>
+    <details class="importar-marca" id="edImportarMarca">
+      <summary>Importar da marca</summary>
+      <div class="importar-link">
+        <label class="campo"><span>Link oficial da peça</span><input id="edMarcaLink" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="1000" placeholder="https://…"></label>
+        <p class="dica">Calvin Klein Brasil e Reserva. Cole o link da peça na cor certa.</p>
+        <button type="button" class="btn peq" id="edMarcaBuscar">Buscar fotos</button>
+      </div>
+      <p class="msg" id="edMarcaMsg" aria-live="polite"></p>
+      <fieldset id="edMarcaResultado" hidden style="border:0;padding:0;margin:0;min-width:0">
+        <legend id="edMarcaProduto"></legend>
+        <div class="fotos" id="edMarcaFotos"></div>
+        <label style="display:block;margin:.45rem 0"><input type="checkbox" id="edMarcaPermissao"> Tenho autorização para usar estas fotos na loja.</label>
+        <button type="button" class="btn peq" id="edMarcaAdicionar" disabled>Adicionar selecionadas</button>
+        <p class="dica">Confira a cor e os ângulos. As fotos só aparecem na vitrine quando você salva a peça.</p>
+      </fieldset>
+    </details>
 
     <label class="campo"><span>Nome da peça</span><input type="text" id="edNome" maxlength="120" required placeholder="Ex.: Camiseta Básica Preta"></label>
     <div class="duas">
@@ -529,6 +554,7 @@ let atual = null, fotosEd = [], esgEd = new Set(), seloEd = '';
 let quantEd = Object.create(null), estoquePronto = false, editorVersao = 0;
 const ed = $('editor');
 function abrirEditor(p) {
+  if (salvandoPeca) return;
   atual = p;
   const versao = ++editorVersao;
   quantEd = Object.create(null); estoquePronto = !p;
@@ -538,6 +564,7 @@ function abrirEditor(p) {
   $('edNome').value = p?.nome || ''; $('edMarca').value = p?.marca || ''; $('edCat').value = p?.cat || ''; $('edSub').value = p?.sub || '';
   $('edPreco').value = (p?.preco || '').replace(/^R\$\s*/, ''); $('edTam').value = (p?.tam || []).join(', ');
   $('edDesc').value = p?.descr || ''; $('edVisivel').checked = p ? !p.oculto : true; $('edSemEstoque').checked = !!p?.sem_estoque;
+  reiniciarImportacao();
   fotosEd = p ? [p.foto, p.foto2, ...(p.fotos || [])].filter(Boolean) : [];
   esgEd = new Set(p?.esgotados || []); seloEd = p ? p.selo : 'novo';
   $('edApagar').hidden = !p;
@@ -546,7 +573,7 @@ function abrirEditor(p) {
   ed.hidden = false; document.body.style.overflow = 'hidden'; ed.querySelector('.painel').scrollTop = 0;
   if (!p) setTimeout(() => $('edNome').focus(), 50);
 }
-function fecharEditor() { ++editorVersao; ed.hidden = true; document.body.style.overflow = ''; }
+function fecharEditor() { if (salvandoPeca) return; ++editorVersao; ed.hidden = true; document.body.style.overflow = ''; }
 async function carregarEstoque(id, versao) {
   let data, error;
   try { ({ data, error } = await sb.from('produto_estoque').select('quantidades,bloqueado_manualmente').eq('produto_id',id).maybeSingle()); }
@@ -575,10 +602,17 @@ function desenharFotos() {
     + (fotosEd.length < 8 ? `<button type="button" class="add-foto" id="edAddFoto">＋<br>Adicionar foto</button>` : '');
 }
 $('edFotos').addEventListener('click', e => {
+  if (importandoFotos || salvandoPeca) return;
   if (e.target.closest('#edAddFoto')) return $('edArquivo').click();
   const m = e.target.closest('[data-mover]');
   if (m) { const i = +m.dataset.mover, j = i + +m.dataset.dir; [fotosEd[i], fotosEd[j]] = [fotosEd[j], fotosEd[i]]; return desenharFotos(); }
-  const t = e.target.closest('[data-tirar]'); if (t) { fotosEd.splice(+t.dataset.tirar, 1); desenharFotos(); }
+  const t = e.target.closest('[data-tirar]'); if (t) {
+    const [removida] = fotosEd.splice(+t.dataset.tirar, 1); desenharFotos();
+    $('edMarcaFotos').querySelectorAll('input').forEach(box => {
+      if (fotosDaMarca.get(linksMarca[+box.value]) === removida) box.disabled = false;
+    });
+    atualizarSelecaoMarca();
+  }
 });
 // reduz a foto no próprio aparelho antes de enviar (máx. 1200 px, JPEG)
 function reduzir(arq) {
@@ -594,21 +628,143 @@ function reduzir(arq) {
     img.src = u;
   });
 }
-$('edArquivo').addEventListener('change', async e => {
-  const arqs = [...e.target.files].slice(0, 8 - fotosEd.length); e.target.value = '';
-  if (!arqs.length) return;
-  aviso(arqs.length > 1 ? `Enviando ${arqs.length} fotos…` : 'Enviando a foto…');
-  const base = slug(($('edMarca').value + ' ' + $('edNome').value).trim()) || 'peca';
-  for (const a of arqs) {
-    try {
-      const b = await reduzir(a);
-      const caminho = `${base}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-      const { error } = await sb.storage.from('produtos').upload(caminho, b, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
-      if (error) throw error;
-      fotosEd.push(sb.storage.from('produtos').getPublicUrl(caminho).data.publicUrl); desenharFotos();
-    } catch (err) { aviso('Uma foto não foi enviada: ' + (err.message || err)); }
+let importandoFotos = false, salvandoPeca = false, buscaMarca = 0, linksMarca = [];
+const fotosDaMarca = new Map();
+function reiniciarImportacao() {
+  buscaMarca++; importandoFotos = false; linksMarca = []; fotosDaMarca.clear();
+  $('edMarcaLink').disabled = false;
+  $('edImportarMarca').open = false; $('edMarcaLink').value = ''; $('edMarcaBuscar').disabled = false;
+  limparResultadoMarca();
+  msg($('edMarcaMsg'),'');
+}
+function limparResultadoMarca() {
+  linksMarca = []; $('edMarcaResultado').hidden = true; $('edMarcaFotos').replaceChildren();
+  $('edMarcaPermissao').checked = false; atualizarSelecaoMarca();
+}
+function atualizarSelecaoMarca() {
+  $('edMarcaAdicionar').disabled = importandoFotos || salvandoPeca || !$('edMarcaPermissao').checked ||
+    !$('edMarcaFotos').querySelector('input:checked:not(:disabled)');
+}
+function linkFotoMarca(link) {
+  try {
+    const u = new URL(link);
+    return u.protocol === 'https:' && !u.port && !u.username && !u.password &&
+      ['calvinklein.vteximg.com.br','calvinklein.vtexassets.com','lojausereserva.vteximg.com.br','lojausereserva.vtexassets.com'].includes(u.hostname) &&
+      /^\/arquivos\/ids\/\d{1,16}\/[A-Za-z0-9_.%(),+-]+\.(?:jpe?g|png|webp)$/i.test(u.pathname);
+  } catch { return false; }
+}
+$('edMarcaPermissao').addEventListener('change',atualizarSelecaoMarca);
+$('edMarcaFotos').addEventListener('change',atualizarSelecaoMarca);
+$('edMarcaLink').addEventListener('input',() => {
+  buscaMarca++; if (!importandoFotos) $('edMarcaBuscar').disabled = false;
+  limparResultadoMarca(); msg($('edMarcaMsg'),'');
+});
+async function buscarFotosDaMarca() {
+  if (importandoFotos || salvandoPeca) return;
+  const url = $('edMarcaLink').value.trim(), req = ++buscaMarca, versao = editorVersao;
+  limparResultadoMarca();
+  if (!url) return msg($('edMarcaMsg'),'Cole o link oficial da peça.','erro');
+  $('edMarcaBuscar').disabled = true;
+  msg($('edMarcaMsg'),'Buscando fotos no catálogo da marca…');
+  try {
+    const {data,error} = await sb.functions.invoke('importar-fotos-marca',{body:{url}});
+    if (error) {
+      const info = await error.context?.json?.().catch(() => null);
+      throw Error(info?.erro || 'Não deu para buscar agora. Confira o link e tente novamente.');
+    }
+    if (versao !== editorVersao || req !== buscaMarca) return;
+    linksMarca = (Array.isArray(data?.fotos) ? data.fotos : []).filter(linkFotoMarca).slice(0,8);
+    if (!linksMarca.length) throw Error('Não encontrei fotos nesse link.');
+    $('edMarcaProduto').textContent = [data.nome,data.referencia].filter(Boolean).join(' · ');
+    linksMarca.forEach((link,i) => {
+      const label = document.createElement('label'); label.className = 'foto-opcao';
+      const img = document.createElement('img'); img.alt = 'Prévia da foto '+(i+1); img.referrerPolicy = 'no-referrer';
+      const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(i);
+      box.disabled = fotosEd.includes(fotosDaMarca.get(link));
+      img.addEventListener('error',() => { box.checked = false; box.disabled = true; atualizarSelecaoMarca(); });
+      img.src = link;
+      label.append(img,box,document.createTextNode('Foto '+(i+1)));
+      $('edMarcaFotos').append(label);
+    });
+    $('edMarcaResultado').hidden = false;
+    msg($('edMarcaMsg'),'Selecione as fotos que quer adicionar.');
+  } catch (err) {
+    if (versao === editorVersao && req === buscaMarca) msg($('edMarcaMsg'),err.message,'erro');
+  } finally {
+    if (versao === editorVersao && req === buscaMarca) $('edMarcaBuscar').disabled = false;
   }
-  aviso('Foto pronta. Não esqueça de tocar em Salvar.');
+}
+$('edMarcaBuscar').addEventListener('click',buscarFotosDaMarca);
+$('edMarcaLink').addEventListener('keydown',e => { if(e.key === 'Enter'){ e.preventDefault(); buscarFotosDaMarca(); } });
+async function baixarFotoDaMarca(link) {
+  if (!linkFotoMarca(link)) throw Error('Foto fora do catálogo da marca.');
+  const r = await fetch(link,{redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if (!r.ok || !/^image\/(?:jpeg|png|webp)(?:;|$)/i.test(r.headers.get('content-type') || '') || !r.body) throw Error('Foto indisponível.');
+  const reader = r.body.getReader(), partes = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const {done,value} = await reader.read(); if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 12 * 1024 * 1024) { await reader.cancel(); throw Error('Foto grande demais.'); }
+      partes.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  return new Blob(partes,{type:r.headers.get('content-type')});
+}
+async function subirFotoEditor(arq,base,versao) {
+  const b = await reduzir(arq);
+  if (versao !== editorVersao) return null;
+  const caminho = base+'/'+Date.now()+'-'+crypto.randomUUID()+'.jpg';
+  const {error} = await sb.storage.from('produtos').upload(caminho,b,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+  if (error) throw error;
+  return versao === editorVersao ? sb.storage.from('produtos').getPublicUrl(caminho).data.publicUrl : null;
+}
+const baseFotoEditor = () => slug(($('edMarca').value+' '+$('edNome').value).trim()) || 'peca';
+async function incluirFotosEditor(lista,marca) {
+  if (importandoFotos || salvandoPeca) return;
+  const vagas = 8 - fotosEd.length;
+  const status = (t,tipo) => marca ? msg($('edMarcaMsg'),t,tipo) : aviso(t);
+  if (!lista.length) return;
+  if (lista.length > vagas && marca) return status(vagas > 0 ? 'Ainda cabem '+vagas+' fotos. Selecione menos fotos.' : 'Limite de 8 fotos. Retire uma da galeria primeiro.','erro');
+  const tarefas = lista.slice(0,Math.max(0,vagas)); if (!tarefas.length) return;
+  const versao = editorVersao, base = baseFotoEditor();
+  importandoFotos = true;
+  $('edMarcaBuscar').disabled = $('edMarcaLink').disabled = true;
+  atualizarSelecaoMarca(); status('Adicionando fotos…');
+  let incluidas = 0;
+  try {
+    for (const a of tarefas) {
+      try {
+        const arq = marca ? await baixarFotoDaMarca(a) : a;
+        if (versao !== editorVersao) return;
+        const url = await subirFotoEditor(arq,base,versao);
+        if (!url || versao !== editorVersao) return;
+        fotosEd.push(url);
+        if (marca) fotosDaMarca.set(a,url);
+        incluidas++; desenharFotos();
+      } catch { if (versao !== editorVersao) return; }
+    }
+    if (marca) $('edMarcaFotos').querySelectorAll('input').forEach(box => {
+      if (fotosEd.includes(fotosDaMarca.get(linksMarca[+box.value]))) { box.checked = false; box.disabled = true; }
+    });
+    status(incluidas === tarefas.length ? 'Fotos adicionadas. Toque em Salvar para atualizar a peça.'
+      : incluidas ? incluidas+' de '+tarefas.length+' adicionadas. Você pode tentar as demais novamente.'
+      : 'Não deu para adicionar as fotos. Tente novamente.', incluidas ? 'ok' : 'erro');
+  } finally {
+    if (versao === editorVersao) {
+      importandoFotos = false; $('edMarcaBuscar').disabled = $('edMarcaLink').disabled = false;
+      atualizarSelecaoMarca();
+    }
+  }
+}
+$('edMarcaAdicionar').addEventListener('click',() => {
+  if (!$('edMarcaPermissao').checked) return;
+  incluirFotosEditor([...$('edMarcaFotos').querySelectorAll('input:checked:not(:disabled)')].map(box=>linksMarca[+box.value]),true);
+});
+$('edArquivo').addEventListener('change', e => {
+  const arqs = [...e.target.files]; e.target.value = '';
+  incluirFotosEditor(arqs,false);
 });
 
 const lerTams = () => [...new Set($('edTam').value.split(/[,;]/).map(x => x.trim()).filter(Boolean))].slice(0, 20);
@@ -657,6 +813,8 @@ $('edPreco').addEventListener('blur', () => { const p = precoTexto($('edPreco').
 
 $('formPeca').addEventListener('submit', async e => {
   e.preventDefault();
+  if (salvandoPeca) return;
+  if (importandoFotos) return aviso('Aguarde as fotos terminarem de carregar.');
   if (!estoquePronto) return aviso('Aguarde o carregamento do estoque.');
   const nome = $('edNome').value.trim().replace(/\s+/g, ' '), marca = $('edMarca').value.trim(), cat = $('edCat').value.trim();
   if (nome.length < 2) return aviso('Escreva o nome da peça.');
@@ -671,11 +829,13 @@ $('formPeca').addEventListener('submit', async e => {
   const reg = { id, nome, marca, cat, sub: $('edSub').value.trim(), preco, tam,
     esgotados: $('edSemEstoque').checked ? [] : [...esgEd].filter(x => tam.includes(x)), sem_estoque: $('edSemEstoque').checked,
     foto: fotosEd[0] || '', foto2: fotosEd[1] || '', fotos: fotosEd.slice(2), selo: seloEd, descr: $('edDesc').value.trim(), oculto: !$('edVisivel').checked };
+  salvandoPeca = true; atualizarSelecaoMarca();
   $('edSalvar').disabled = true; $('edSalvar').textContent = 'Salvando…';
   let error;
   if (!atual) reg.ordem = Math.min(0, ...PRODS.map(p => p.ordem)) - 10;
   try { ({ error } = await sb.rpc('salvar_produto_com_estoque', { p_produto: reg, p_quantidades: quantidades, p_existente: !!atual })); }
   catch (err) { error = err; }
+  salvandoPeca = false; atualizarSelecaoMarca();
   $('edSalvar').disabled = false; $('edSalvar').textContent = 'Salvar';
   if (error) return aviso('Não deu para salvar: ' + error.message);
   fecharEditor(); await carregar();
