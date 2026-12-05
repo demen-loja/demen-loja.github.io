@@ -427,11 +427,11 @@ function painelEncomenda(p){
     '<div class="ped-detalhes"><p><b>Cliente:</b> '+esc(p.cliente_nome||'Não informado')+'<br><b>Contato:</b> '+esc(p.cliente_contato||'Não informado')+'</p>'+
     '<p><b>Entrega:</b> '+esc(p.frete_desc||'Não informada')+(p.endereco?'<br>'+esc(p.endereco):'')+(p.cep?'<br>CEP: '+esc(p.cep):'')+'</p>'+
     '<p><b>Pagamento:</b> '+esc(pedPago(p)?'Aprovado':(pedRotulo[p.status]||p.status))+'</p><ul>'+itens+'</ul>'+
-    (pedPago(p)?('<form class="ped-editar" data-pedido-entrega="'+esc(p.id)+'" data-versao="'+esc(p.entrega_atualizada_em||'')+'">'+
+    (pedPago(p)&&p.pode_editar_entrega!==false?('<form class="ped-editar" data-pedido-entrega="'+esc(p.id)+'" data-versao="'+esc(p.entrega_atualizada_em||'')+'">'+
       '<label>Etapa da entrega<select name="etapa" required><option value="">Escolha a etapa</option>'+passos.map(x=>'<option value="'+x+'"'+(x===selecionado?' selected':'')+'>'+pedRotulo[x]+'</option>').join('')+'</select></label>'+
       '<div class="ped-rastreio"'+(exp?'':' hidden')+'><label>Transportadora ou “Entrega local”<input name="transportadora" maxlength="50" value="'+esc(p.entrega_transportadora||'')+'" autocomplete="off"'+(exp?'':' disabled')+'></label>'+
       '<label>Código de rastreio<input name="rastreio" maxlength="30" value="'+esc(p.entrega_rastreio||'')+'" autocomplete="off" autocapitalize="characters"'+(exp?'':' disabled')+'></label></div>'+
-      '<button class="btn cheio" type="submit">Salvar andamento</button><p role="status" class="ped-retorno"></p></form>'):'<p class="dica">A edição da entrega é liberada quando o pagamento for aprovado.</p>')+
+      '<button class="btn cheio" type="submit">Salvar andamento</button><p role="status" class="ped-retorno"></p></form>'):p.pode_editar_entrega===false?'<p class="dica">Acesso somente para consulta.</p>'+((p.entrega_transportadora||p.entrega_rastreio)?'<p><b>Rastreio:</b> '+esc([p.entrega_transportadora,p.entrega_rastreio].filter(Boolean).join(' · '))+'</p>':''):'<p class="dica">A edição da entrega é liberada quando o pagamento for aprovado.</p>')+
     '</div></details></article>';
 }
 async function carregarPedidos(reabrir='') {
