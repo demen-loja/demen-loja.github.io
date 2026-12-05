@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://cdn.jsdelivr.net https://calvinklein.vteximg.com.br https://calvinklein.vtexassets.com https://lojausereserva.vteximg.com.br https://lojausereserva.vtexassets.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ycoazbopchjxbmgxnqey.supabase.co wss://ycoazbopchjxbmgxnqey.supabase.co https://cdn.jsdelivr.net https://calvinklein.vteximg.com.br https://calvinklein.vtexassets.com https://lojausereserva.vteximg.com.br https://lojausereserva.vtexassets.com https://assets.adidas.com; base-uri 'self'; form-action 'self'; object-src 'none'">
 <title>Painel DE men</title>
 <link rel="preload" as="image" href="img/logo-branco.png">
 <link rel="icon" href="img/logo-ig.jpg">
@@ -95,6 +95,8 @@
   .importar-marca summary{cursor:pointer;font-weight:600}
   .importar-marca .importar-link{margin-top:.6rem}
   .importar-marca .importar-link button{margin-top:.45rem}
+  .importar-marca textarea{width:100%;resize:vertical;box-sizing:border-box}
+  .importar-marca select{max-width:100%}
   .importar-marca .fotos{margin:.6rem 0}
   .importar-marca .foto-opcao{border:1px solid #4d4240;border-radius:6px;padding:.25rem;display:grid;justify-items:center;gap:.3rem;cursor:pointer;font-size:.8rem}
   .importar-marca .foto-opcao img{width:100%;height:122px;object-fit:contain;background:#fff;border-radius:4px}
@@ -256,10 +258,27 @@
     <input type="file" id="edArquivo" accept="image/*" multiple hidden>
     <details class="importar-marca" id="edImportarMarca">
       <summary>Importar da marca</summary>
-      <div class="importar-link">
+      <label class="campo importar-link"><span>Marca das fotos</span>
+        <select id="edMarcaOrigem">
+          <option value="catalogo">Calvin Klein Brasil ou Reserva</option>
+          <option value="adidas">Adidas</option>
+          <option value="ogochi">Ogochi</option>
+        </select>
+      </label>
+      <div class="importar-link" id="edMarcaCatalogo">
         <label class="campo"><span>Link oficial da peça</span><input id="edMarcaLink" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="1000" placeholder="https://…"></label>
         <p class="dica">Calvin Klein Brasil e Reserva. Cole o link da peça na cor certa.</p>
         <button type="button" class="btn peq" id="edMarcaBuscar">Buscar fotos</button>
+      </div>
+      <div class="importar-link" id="edMarcaAdidas" hidden>
+        <label class="campo"><span>Endereços das fotos oficiais da Adidas</span><textarea id="edAdidasLinks" rows="3" maxlength="8000" spellcheck="false" placeholder="https://assets.adidas.com/images/…"></textarea></label>
+        <p class="dica">Na galeria da peça, copie o endereço de cada imagem e cole um por linha. Use apenas fotos do mesmo código e cor. Se preferir, selecione os arquivos abaixo.</p>
+        <button type="button" class="btn peq" id="edAdidasRevisar">Ver fotos dos links</button>
+      </div>
+      <div class="importar-link" id="edMarcaArquivos" hidden>
+        <p class="dica" id="edMarcaArquivosDica"></p>
+        <button type="button" class="btn peq" id="edMarcaEscolher">Selecionar arquivos oficiais</button>
+        <input type="file" id="edMarcaArquivo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
       </div>
       <p class="msg" id="edMarcaMsg" aria-live="polite"></p>
       <fieldset id="edMarcaResultado" hidden style="border:0;padding:0;margin:0;min-width:0">
@@ -573,7 +592,7 @@ function abrirEditor(p) {
   ed.hidden = false; document.body.style.overflow = 'hidden'; ed.querySelector('.painel').scrollTop = 0;
   if (!p) setTimeout(() => $('edNome').focus(), 50);
 }
-function fecharEditor() { if (salvandoPeca) return; ++editorVersao; ed.hidden = true; document.body.style.overflow = ''; }
+function fecharEditor() { if (salvandoPeca) return; ++editorVersao; limparResultadoMarca(); ed.hidden = true; document.body.style.overflow = ''; }
 async function carregarEstoque(id, versao) {
   let data, error;
   try { ({ data, error } = await sb.from('produto_estoque').select('quantidades,bloqueado_manualmente').eq('produto_id',id).maybeSingle()); }
@@ -631,13 +650,16 @@ function reduzir(arq) {
 let importandoFotos = false, salvandoPeca = false, buscaMarca = 0, linksMarca = [];
 const fotosDaMarca = new Map();
 function reiniciarImportacao() {
-  buscaMarca++; importandoFotos = false; linksMarca = []; fotosDaMarca.clear();
+  buscaMarca++; importandoFotos = false; fotosDaMarca.clear();
+  $('edMarcaOrigem').value = 'catalogo'; $('edAdidasLinks').value = ''; $('edMarcaArquivo').value = '';
+  marcarCamposDeImportacao(false); mostrarOrigemMarca();
   $('edMarcaLink').disabled = false;
   $('edImportarMarca').open = false; $('edMarcaLink').value = ''; $('edMarcaBuscar').disabled = false;
   limparResultadoMarca();
   msg($('edMarcaMsg'),'');
 }
 function limparResultadoMarca() {
+  for (const item of linksMarca) if (item instanceof File) URL.revokeObjectURL(item.previewMarca);
   linksMarca = []; $('edMarcaResultado').hidden = true; $('edMarcaFotos').replaceChildren();
   $('edMarcaPermissao').checked = false; atualizarSelecaoMarca();
 }
@@ -648,11 +670,83 @@ function atualizarSelecaoMarca() {
 function linkFotoMarca(link) {
   try {
     const u = new URL(link);
+    if (u.hostname === 'assets.adidas.com') return !!fotoAdidasOficial(u.href);
     return u.protocol === 'https:' && !u.port && !u.username && !u.password &&
       ['calvinklein.vteximg.com.br','calvinklein.vtexassets.com','lojausereserva.vteximg.com.br','lojausereserva.vtexassets.com'].includes(u.hostname) &&
       /^\/arquivos\/ids\/\d{1,16}\/[A-Za-z0-9_.%(),+-]+\.(?:jpe?g|png|webp)$/i.test(u.pathname);
   } catch { return false; }
 }
+function fotoAdidasOficial(value) {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== 'https:' || u.hostname !== 'assets.adidas.com' || u.port || u.username || u.password) return null;
+    const match = /^\/images\/(?:[a-z0-9_,%]+\/){0,2}([a-f0-9]{32}_\d{4})\/[a-z0-9_.%+-]+_([a-z0-9]{6,8})_\d{2}(?:_[a-z0-9-]+)*\.(?:jpe?g|png|webp)$/i.exec(u.pathname);
+    if (!match) return null;
+    u.search = ''; u.hash = '';
+    return {link:u.href, identificador:match[1].toLowerCase(), codigo:match[2].toUpperCase()};
+  } catch { return null; }
+}
+function mostrarOrigemMarca() {
+  const fonte = $('edMarcaOrigem').value;
+  $('edMarcaCatalogo').hidden = fonte !== 'catalogo';
+  $('edMarcaAdidas').hidden = fonte !== 'adidas';
+  $('edMarcaArquivos').hidden = fonte === 'catalogo';
+  $('edMarcaArquivosDica').textContent = fonte === 'ogochi' ?
+    'Selecione as fotos originais que recebeu da Ogochi ou baixou do portal do fornecedor.' :
+    'Se preferir, baixe as fotos da Adidas e selecione os arquivos aqui.';
+}
+function marcarCamposDeImportacao(ocupado) {
+  for (const id of ['edMarcaOrigem','edMarcaBuscar','edMarcaLink','edAdidasLinks','edAdidasRevisar','edMarcaEscolher']) $(id).disabled = ocupado;
+}
+function mostrarFotosDaMarca(fotos,titulo) {
+  limparResultadoMarca();
+  linksMarca = fotos;
+  $('edMarcaProduto').textContent = titulo;
+  linksMarca.forEach((item,i) => {
+    const label = document.createElement('label'); label.className = 'foto-opcao';
+    const img = document.createElement('img'); img.alt = 'Prévia da foto '+(i+1); img.referrerPolicy = 'no-referrer';
+    const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(i);
+    box.disabled = fotosEd.includes(fotosDaMarca.get(item));
+    img.addEventListener('error',() => { box.checked = false; box.disabled = true; atualizarSelecaoMarca(); });
+    img.src = typeof item === 'string' ? item : item.previewMarca;
+    label.append(img,box,document.createTextNode('Foto '+(i+1)));
+    $('edMarcaFotos').append(label);
+  });
+  $('edMarcaResultado').hidden = false;
+  msg($('edMarcaMsg'),'Selecione as fotos que quer adicionar.');
+}
+$('edMarcaOrigem').addEventListener('change',() => {
+  buscaMarca++; $('edMarcaBuscar').disabled = false; limparResultadoMarca();
+  msg($('edMarcaMsg'),''); mostrarOrigemMarca();
+});
+$('edAdidasLinks').addEventListener('input',() => {
+  limparResultadoMarca(); msg($('edMarcaMsg'),'');
+});
+$('edAdidasRevisar').addEventListener('click',() => {
+  if (importandoFotos || salvandoPeca || $('edMarcaOrigem').value !== 'adidas') return;
+  limparResultadoMarca();
+  const valores = $('edAdidasLinks').value.split(/\r?\n/).map(u=>u.trim()).filter(Boolean);
+  if (!valores.length) return msg($('edMarcaMsg'),'Cole o endereço direto de pelo menos uma foto.','erro');
+  if (valores.length > 8) return msg($('edMarcaMsg'),'Cole até 8 endereços de fotos, um por linha.','erro');
+  const fotos = valores.map(fotoAdidasOficial);
+  if (fotos.some(x=>!x)) return msg($('edMarcaMsg'),'Use o endereço da imagem em assets.adidas.com, não o link da página da peça. Você também pode selecionar os arquivos oficiais.','erro');
+  if (new Set(fotos.map(x=>x.codigo)).size !== 1) return msg($('edMarcaMsg'),'Os links têm códigos de produto diferentes. Escolha fotos da mesma peça e cor.','erro');
+  const unicas = [...new Map(fotos.map(x=>[x.identificador,x.link])).values()];
+  mostrarFotosDaMarca(unicas,'Adidas · '+fotos[0].codigo);
+});
+$('edMarcaEscolher').addEventListener('click',() => {
+  if (!importandoFotos && !salvandoPeca) $('edMarcaArquivo').click();
+});
+$('edMarcaArquivo').addEventListener('change',e => {
+  const fonte = $('edMarcaOrigem').value;
+  const arquivos = [...e.target.files]; e.target.value = '';
+  if (!arquivos.length || importandoFotos || salvandoPeca || fonte === 'catalogo') return;
+  limparResultadoMarca();
+  if (arquivos.length > 8) return msg($('edMarcaMsg'),'Selecione até 8 arquivos por vez.','erro');
+  if (arquivos.some(a=>!/\.(?:jpe?g|png|webp)$/i.test(a.name) || !a.size || a.size > 12*1024*1024)) return msg($('edMarcaMsg'),'Use fotos JPG, PNG ou WebP de até 12 MB.','erro');
+  for (const arq of arquivos) arq.previewMarca = URL.createObjectURL(arq);
+  mostrarFotosDaMarca(arquivos,fonte === 'ogochi' ? 'Ogochi · arquivos oficiais' : 'Adidas · arquivos oficiais');
+});
 $('edMarcaPermissao').addEventListener('change',atualizarSelecaoMarca);
 $('edMarcaFotos').addEventListener('change',atualizarSelecaoMarca);
 $('edMarcaLink').addEventListener('input',() => {
@@ -673,21 +767,9 @@ async function buscarFotosDaMarca() {
       throw Error(info?.erro || 'Não deu para buscar agora. Confira o link e tente novamente.');
     }
     if (versao !== editorVersao || req !== buscaMarca) return;
-    linksMarca = (Array.isArray(data?.fotos) ? data.fotos : []).filter(linkFotoMarca).slice(0,8);
-    if (!linksMarca.length) throw Error('Não encontrei fotos nesse link.');
-    $('edMarcaProduto').textContent = [data.nome,data.referencia].filter(Boolean).join(' · ');
-    linksMarca.forEach((link,i) => {
-      const label = document.createElement('label'); label.className = 'foto-opcao';
-      const img = document.createElement('img'); img.alt = 'Prévia da foto '+(i+1); img.referrerPolicy = 'no-referrer';
-      const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(i);
-      box.disabled = fotosEd.includes(fotosDaMarca.get(link));
-      img.addEventListener('error',() => { box.checked = false; box.disabled = true; atualizarSelecaoMarca(); });
-      img.src = link;
-      label.append(img,box,document.createTextNode('Foto '+(i+1)));
-      $('edMarcaFotos').append(label);
-    });
-    $('edMarcaResultado').hidden = false;
-    msg($('edMarcaMsg'),'Selecione as fotos que quer adicionar.');
+    const fotos = (Array.isArray(data?.fotos) ? data.fotos : []).filter(linkFotoMarca).slice(0,8);
+    if (!fotos.length) throw Error('Não encontrei fotos nesse link.');
+    mostrarFotosDaMarca(fotos,[data.nome,data.referencia].filter(Boolean).join(' · '));
   } catch (err) {
     if (versao === editorVersao && req === buscaMarca) msg($('edMarcaMsg'),err.message,'erro');
   } finally {
@@ -730,13 +812,13 @@ async function incluirFotosEditor(lista,marca) {
   const tarefas = lista.slice(0,Math.max(0,vagas)); if (!tarefas.length) return;
   const versao = editorVersao, base = baseFotoEditor();
   importandoFotos = true;
-  $('edMarcaBuscar').disabled = $('edMarcaLink').disabled = true;
+  marcarCamposDeImportacao(true);
   atualizarSelecaoMarca(); status('Adicionando fotos…');
   let incluidas = 0;
   try {
     for (const a of tarefas) {
       try {
-        const arq = marca ? await baixarFotoDaMarca(a) : a;
+        const arq = marca && typeof a === 'string' ? await baixarFotoDaMarca(a) : a;
         if (versao !== editorVersao) return;
         const url = await subirFotoEditor(arq,base,versao);
         if (!url || versao !== editorVersao) return;
@@ -753,7 +835,7 @@ async function incluirFotosEditor(lista,marca) {
       : 'Não deu para adicionar as fotos. Tente novamente.', incluidas ? 'ok' : 'erro');
   } finally {
     if (versao === editorVersao) {
-      importandoFotos = false; $('edMarcaBuscar').disabled = $('edMarcaLink').disabled = false;
+      importandoFotos = false; marcarCamposDeImportacao(false);
       atualizarSelecaoMarca();
     }
   }
