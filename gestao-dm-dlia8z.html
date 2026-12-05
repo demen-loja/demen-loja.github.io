@@ -132,6 +132,11 @@
   .barra-h i::after{content:"";display:block;height:100%;width:var(--p);background:var(--areia)}
   .vazio{color:var(--cinza);font-size:.88rem}
   @media(max-width:560px){.duas{grid-template-columns:1fr}.item{grid-template-columns:56px 1fr}.item img,.item .semfoto{width:56px;height:70px}.item .direita{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between}}
+.estoque-box{border:1px solid var(--linha,#555);border-radius:.55rem;padding:.8rem;margin:0;min-width:0}
+.estoque-box legend{font-weight:700;padding:0 .3rem}.estoque-box small{display:block}
+.estoque-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:.6rem;margin:.65rem 0 .25rem}
+.estoque-campos label{display:grid;gap:.28rem;align-content:start}.estoque-campos input{min-width:0;width:100%}
+.estoque-box [role=status]:empty{display:none}
 </style>
 </head>
 <body>
@@ -262,6 +267,11 @@
         <button type="button" data-tam="">Sem tamanho</button>
       </div>
     </label>
+    <fieldset class="campo estoque-box"><legend>Quantidade em estoque</legend>
+      <small id="edEstoqueNota">Deixe em branco se não souber. Zero marca como esgotado; uma unidade exibe um aviso na vitrine.</small>
+      <div id="edEstoque" class="estoque-campos"></div>
+      <small id="edEstoqueStatus" role="status"></small>
+    </fieldset>
     <label class="campo" id="edEsgBox"><span>Tamanhos esgotados (toque para riscar)</span><div class="chips" id="edEsg"></div></label>
 
     <div class="linha-sw"><div><b>Esgotado em tudo</b><small>A peça continua no site com "Avise-me quando chegar".</small></div><label class="sw"><input type="checkbox" id="edSemEstoque"><span></span></label></div>
@@ -516,9 +526,14 @@ $('btnNova').addEventListener('click', () => abrirEditor(null));
 
 /* ---------------- Editor ---------------- */
 let atual = null, fotosEd = [], esgEd = new Set(), seloEd = '';
+let quantEd = Object.create(null), estoquePronto = false, editorVersao = 0;
 const ed = $('editor');
 function abrirEditor(p) {
   atual = p;
+  const versao = ++editorVersao;
+  quantEd = Object.create(null); estoquePronto = !p;
+  $('edSalvar').disabled = !!p;
+  $('edEstoqueStatus').textContent = p ? 'Carregando quantidades…' : '';
   $('edTitulo').textContent = p ? 'Editar peça' : 'Nova peça';
   $('edNome').value = p?.nome || ''; $('edMarca').value = p?.marca || ''; $('edCat').value = p?.cat || ''; $('edSub').value = p?.sub || '';
   $('edPreco').value = (p?.preco || '').replace(/^R\$\s*/, ''); $('edTam').value = (p?.tam || []).join(', ');
@@ -526,11 +541,28 @@ function abrirEditor(p) {
   fotosEd = p ? [p.foto, p.foto2, ...(p.fotos || [])].filter(Boolean) : [];
   esgEd = new Set(p?.esgotados || []); seloEd = p ? p.selo : 'novo';
   $('edApagar').hidden = !p;
-  desenharFotos(); desenharEsg(); desenharSelo();
+  desenharFotos(); desenharEstoque(); desenharEsg(); desenharSelo();
+  if (p) carregarEstoque(p.id, versao);
   ed.hidden = false; document.body.style.overflow = 'hidden'; ed.querySelector('.painel').scrollTop = 0;
   if (!p) setTimeout(() => $('edNome').focus(), 50);
 }
-function fecharEditor() { ed.hidden = true; document.body.style.overflow = ''; }
+function fecharEditor() { ++editorVersao; ed.hidden = true; document.body.style.overflow = ''; }
+async function carregarEstoque(id, versao) {
+  let data, error;
+  try { ({ data, error } = await sb.from('produto_estoque').select('quantidades,bloqueado_manualmente').eq('produto_id',id).maybeSingle()); }
+  catch (err) { error = err; }
+  if (versao !== editorVersao) return;
+  if (error) {
+    $('edEstoqueStatus').textContent = 'Não deu para carregar o estoque. Feche e abra a peça novamente para salvar com segurança.';
+    return;
+  }
+  quantEd = Object.assign(Object.create(null), data?.quantidades || {});
+  if (data) $('edSemEstoque').checked = data.bloqueado_manualmente;
+  estoquePronto = true;
+  $('edEstoqueStatus').textContent = '';
+  $('edSalvar').disabled = false;
+  desenharEstoque(); desenharEsg();
+}
 ed.addEventListener('click', e => { if (e.target === ed || e.target.closest('[data-fechar]')) fecharEditor(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !ed.hidden) fecharEditor(); });
 
@@ -579,15 +611,39 @@ $('edArquivo').addEventListener('change', async e => {
   aviso('Foto pronta. Não esqueça de tocar em Salvar.');
 });
 
-const lerTams = () => $('edTam').value.split(/[,;]/).map(x => x.trim()).filter(Boolean).slice(0, 20);
+const lerTams = () => [...new Set($('edTam').value.split(/[,;]/).map(x => x.trim()).filter(Boolean))].slice(0, 20);
+const TAM_UNICO_ESTOQUE = '__unico__';
+const numeroCadastrado = x => Object.hasOwn(quantEd,x) && quantEd[x] !== '';
+function desenharEstoque() {
+  const root = $('edEstoque'), tamanhos = lerTams();
+  root.replaceChildren(...(tamanhos.length ? tamanhos : [TAM_UNICO_ESTOQUE]).map(t => {
+    const label = document.createElement('label'), texto = document.createElement('span'), campo = document.createElement('input');
+    texto.textContent = t === TAM_UNICO_ESTOQUE ? 'Peça sem tamanho' : t;
+    campo.type = 'number'; campo.min = '0'; campo.max = '99999'; campo.step = '1'; campo.inputMode = 'numeric';
+    campo.placeholder = 'Não informado'; campo.value = numeroCadastrado(t) ? String(quantEd[t]) : '';
+    campo.disabled = !estoquePronto;
+    campo.addEventListener('input', () => { quantEd[t] = campo.value; desenharEsg(); });
+    campo.setAttribute('aria-describedby','edEstoqueNota');
+    label.append(texto,campo); return label;
+  }));
+}
+function quantidadesParaSalvar(tamanhos) {
+  const chaves = tamanhos.length ? tamanhos : [TAM_UNICO_ESTOQUE];
+  return Object.fromEntries(chaves.filter(numeroCadastrado).map(t => [t, Number(quantEd[t])]));
+}
+function mudarTamanhos() { desenharEstoque(); desenharEsg(); }
 function desenharEsg() {
   const t = lerTams(); [...esgEd].forEach(x => { if (!t.includes(x)) esgEd.delete(x); });
   $('edEsgBox').hidden = !t.length || $('edSemEstoque').checked;
-  $('edEsg').innerHTML = t.map(x => `<button type="button" class="${esgEd.has(x) ? 'on' : ''}" data-esg="${esc(x)}" aria-pressed="${esgEd.has(x)}">${esc(x)}</button>`).join('');
+  $('edEsg').innerHTML = t.map(x => {
+    const contado = numeroCadastrado(x), bloqueado = contado ? Number(quantEd[x]) === 0 : esgEd.has(x);
+    return `<button type="button" class="${bloqueado ? 'on' : ''}" data-esg="${esc(x)}" aria-pressed="${bloqueado}" ${contado ? 'disabled title="Controlado pela quantidade em estoque"' : ''}>${esc(x)}</button>`;
+  }).join('');
+  /* Controle manual só se aplica aos tamanhos sem quantidade. */
 }
-$('edTam').addEventListener('input', desenharEsg); $('edSemEstoque').addEventListener('change', desenharEsg);
+$('edTam').addEventListener('input', mudarTamanhos); $('edSemEstoque').addEventListener('change', desenharEsg);
 $('edEsg').addEventListener('click', e => { const b = e.target.closest('[data-esg]'); if (!b) return; const v = b.dataset.esg; esgEd.has(v) ? esgEd.delete(v) : esgEd.add(v); desenharEsg(); });
-document.querySelectorAll('[data-tam]').forEach(b => b.addEventListener('click', () => { $('edTam').value = b.dataset.tam; desenharEsg(); }));
+document.querySelectorAll('[data-tam]').forEach(b => b.addEventListener('click', () => { $('edTam').value = b.dataset.tam; mudarTamanhos(); }));
 function desenharSelo() { document.querySelectorAll('[data-selo]').forEach(b => b.classList.toggle('on', b.dataset.selo === seloEd)); }
 document.querySelectorAll('[data-selo]').forEach(b => b.addEventListener('click', () => { seloEd = b.dataset.selo; desenharSelo(); }));
 
@@ -601,6 +657,7 @@ $('edPreco').addEventListener('blur', () => { const p = precoTexto($('edPreco').
 
 $('formPeca').addEventListener('submit', async e => {
   e.preventDefault();
+  if (!estoquePronto) return aviso('Aguarde o carregamento do estoque.');
   const nome = $('edNome').value.trim().replace(/\s+/g, ' '), marca = $('edMarca').value.trim(), cat = $('edCat').value.trim();
   if (nome.length < 2) return aviso('Escreva o nome da peça.');
   if (!marca) return aviso('Escreva a marca.');
@@ -609,14 +666,16 @@ $('formPeca').addEventListener('submit', async e => {
   // o código da peça (id) é criado uma vez só: renomear não quebra sacolas, links nem estatísticas
   const id = atual ? atual.id : slug(marca + ' ' + nome).slice(0, 140).replace(/-+$/, '');
   if (!atual && PRODS.some(p => p.id === id)) return aviso('Já existe uma peça com esse nome e marca. Mude o nome (ex.: acrescente a cor).');
-  const tam = lerTams();
+  const tam = lerTams(), quantidades = quantidadesParaSalvar(tam);
+  if (Object.values(quantidades).some(n => !Number.isInteger(n) || n < 0 || n > 99999)) return aviso('Informe quantidades inteiras de 0 a 99.999.');
   const reg = { id, nome, marca, cat, sub: $('edSub').value.trim(), preco, tam,
     esgotados: $('edSemEstoque').checked ? [] : [...esgEd].filter(x => tam.includes(x)), sem_estoque: $('edSemEstoque').checked,
     foto: fotosEd[0] || '', foto2: fotosEd[1] || '', fotos: fotosEd.slice(2), selo: seloEd, descr: $('edDesc').value.trim(), oculto: !$('edVisivel').checked };
   $('edSalvar').disabled = true; $('edSalvar').textContent = 'Salvando…';
   let error;
-  if (atual) { delete reg.id; ({ error } = await sb.from('produtos').update(reg).eq('id', atual.id)); }
-  else { reg.ordem = Math.min(0, ...PRODS.map(p => p.ordem)) - 10; ({ error } = await sb.from('produtos').insert(reg)); }
+  if (!atual) reg.ordem = Math.min(0, ...PRODS.map(p => p.ordem)) - 10;
+  try { ({ error } = await sb.rpc('salvar_produto_com_estoque', { p_produto: reg, p_quantidades: quantidades, p_existente: !!atual })); }
+  catch (err) { error = err; }
   $('edSalvar').disabled = false; $('edSalvar').textContent = 'Salvar';
   if (error) return aviso('Não deu para salvar: ' + error.message);
   fecharEditor(); await carregar();

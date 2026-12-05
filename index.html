@@ -1342,6 +1342,7 @@
   .selo-cloudflare{display:inline-flex;align-items:center;gap:.45rem;width:max-content;border:1px solid var(--linha);padding:.42rem .65rem;color:var(--texto2);font-size:.72rem;letter-spacing:.03em}
   .selo-cloudflare svg{width:17px;height:17px;flex:none;color:#f38020}
   .selo-cloudflare:focus-visible{outline:2px solid var(--areia);outline-offset:3px}
+.aviso-ultima-unidade{color:var(--areia);font-size:.8rem;line-height:1.4;font-weight:600;margin:.35rem 0 .55rem}.pp-info .aviso-ultima-unidade{font-size:.9rem;margin:.5rem 0}
 </style>
 </head>
 <body>
@@ -2424,6 +2425,14 @@ const INSTAGRAM = {
   function imagemIlustrativa(src) {
     return /(?:^|\/)dez26-ilustrativa-[0-9]{2}[ab]?-[123]-(?:frente|lado|costas)\.webp$/i.test(src || '');
   }
+  function avisoUltimaUnidadeHTML(p) {
+    if (p.semEstoque || !Array.isArray(p.ultimas) || !p.ultimas.length) return '';
+    const unicas = p.tam.filter(t => p.ultimas.includes(t) && !p.esg.has(t));
+    const aviso = !p.tam.length && p.ultimas.includes('__unico__') ? 'Última unidade'
+      : unicas.length === 1 ? 'Última unidade no tamanho ' + unicas[0]
+      : unicas.length ? 'Última unidade em cada tamanho: ' + unicas.join(', ') : '';
+    return aviso ? `<p class="aviso-ultima-unidade">${esc(aviso)}</p>` : '';
+  }
   function cardHTML(p){
     const consultar = !p.semEstoque && !temPrecoVitrine(p);
     const consultaUrl = consultar ? consultarPrecoZap(p) : '';
@@ -2443,6 +2452,7 @@ const INSTAGRAM = {
           ${pixDescontoHTML(p)}
           ${coresHTML(p, true)}
           ${p.tam.length ? `<div class="tams">${p.tam.map(x => `<span${p.esg.has(x) ? ' class="esg" title="Esgotado"' : ''}>${x}</span>`).join('')}</div>` : '<div class="tams"></div>'}
+          ${avisoUltimaUnidadeHTML(p)}
           <div class="card-acoes">${acoes}</div>
         </div>
       </article>`;
@@ -3371,6 +3381,7 @@ const INSTAGRAM = {
             <div class="tam-op" id="ppTams" style="margin-top:.6rem">${p.tam.map(t => p.esg.has(t) ? `<button data-avise="${esc(t)}" class="esg" aria-label="${esc(t)} esgotado — avise-me">${esc(t)}</button>` : `<button data-tam="${esc(t)}" class="${t === ppTam ? 'ativo' : ''}">${esc(t)}</button>`).join('')}</div>
             ${p.esg.size && !p.semEstoque ? '<p class="nota-esg">Tamanho riscado está esgotado. Toque nele para ser avisado quando chegar.</p>' : ''}
           </div>` : ''}
+          ${avisoUltimaUnidadeHTML(p)}
           ${p.semEstoque ? `<div class="pp-acoes"><button class="btn cheio" data-avise="">${SVG.sino} Avise-me quando chegar</button><a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} Perguntar no WhatsApp</a></div>` : `<div class="pp-acoes">
             ${temPrecoVitrine(p) ? `<button class="btn cheio" id="ppAdd">${ICON.sacola} Adicionar à sacola</button>` : ''}
             <a class="btn zap" id="ppZap" target="_blank" rel="noopener">${ICON.zap} ${temPrecoVitrine(p) ? 'Tirar dúvida no WhatsApp' : 'Consultar no WhatsApp'}</a>
@@ -3768,7 +3779,7 @@ const INSTAGRAM = {
   async function carregarBanco() {
     const c = window.SUPABASE_CONFIG; if (!c || !c.url || LOJA.planilha) return;
     try {
-      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,foto,foto2,fotos,selo,descr,cor,grupo_cor,criado_em&order=ordem.asc,criado_em.desc',
+      const r = await fetch(c.url + '/rest/v1/produtos?select=id,nome,marca,cat,sub,preco,tam,esgotados,sem_estoque,ultimas_unidades,foto,foto2,fotos,selo,descr,cor,grupo_cor,criado_em&order=ordem.asc,criado_em.desc',
         { headers: { apikey: c.chave }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const lista = await r.json();
@@ -3780,6 +3791,7 @@ const INSTAGRAM = {
         tam: (p.tam || []).map(limpar).filter(Boolean), foto: caminhoFoto(limpar(p.foto)), foto2: caminhoFoto(limpar(p.foto2)),
         fotos: (p.fotos || []).map(x => caminhoFoto(limpar(x))).filter(Boolean),
         selo: p.selo === 'ultimas' ? 'ultimas' : p.selo === 'novo' ? 'novo' : '', desc: String(p.descr || '').replace(/[<>]/g, '').trim(),
+        ultimas: Array.isArray(p.ultimas_unidades) ? p.ultimas_unidades.map(String) : [],
         esgotado: p.sem_estoque ? true : (p.esgotados || []).map(String)
       })).filter(p => p.nome);
       PRODUTOS.length = 0; PRODUTOS.push(...novos);
