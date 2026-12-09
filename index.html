@@ -2423,7 +2423,7 @@ const INSTAGRAM = {
     return '<p class="pix-desconto"><b>' + escVitrine(pix.desconto) + ' de desconto no Pix</b></p>';
   }
   function imagemIlustrativa(src) {
-    return /(?:^|\/)dez26-ilustrativa-[0-9]{2}[ab]?-[123]-(?:frente|lado|costas)\.webp$/i.test(src || '') || /(?:^|\/)fotos\/dez09-2026\/[a-z0-9-]+\.svg$/i.test(src || '');
+    return /(?:^|\/)dez26-ilustrativa-[0-9]{2}[ab]?-[123]-(?:frente|lado|costas)\.webp$/i.test(src || '') || /(?:^|\/)fotos\/dez09-ia-[a-z0-9-]+\.webp$/i.test(src || '');
   }
   function avisoUltimaUnidadeHTML(p) {
     if (p.semEstoque || !Array.isArray(p.ultimas) || !p.ultimas.length) return '';
